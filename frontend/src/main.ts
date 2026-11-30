@@ -9,6 +9,7 @@ import './style.css'
 import './responsive.css'
 import './workspace-polish.css'
 import './operations-center.css'
+import './ui-refresh.css'
 import { initializeMonitoring } from './monitoring'
 import { installPwa } from './pwa/register'
 
