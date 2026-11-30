@@ -31,6 +31,7 @@ try {
   await navigate(admin, `/summary/folders/${FOLDER}`)
   await admin.getByRole('button', { name: 'Follow folder', exact: true }).click()
   await expect(admin.getByRole('button', { name: 'Unfollow folder', exact: true })).toBeVisible()
+  await expect(admin.getByRole('region', { name: 'Folder followers' }).getByText('You', { exact: true })).toBeVisible()
   await admin.reload()
   try { await expect(admin.getByRole('button', { name: 'Unfollow folder', exact: true })).toBeVisible({ timeout: 15000 }) }
   catch (error) { await admin.screenshot({ path: path.join(output, 'reload-failure.png'), fullPage: true }); console.warn(await admin.locator('body').innerText()); console.warn(JSON.stringify({ api: await apiRequest(admin, `/folders/${FOLDER}/follow`), store: await admin.evaluate(() => { const p = document.querySelector('#app').__vue_app__.config.globalProperties.$pinia; return { following: p._s.get('collaboration').followingFolders, pending: p._s.get('collaboration').folderPending, epoch: p._s.get('auth').epoch } }) })); throw error }
@@ -44,6 +45,13 @@ try {
   await expect(admin.locator('.followed-folder')).toHaveCount(1)
   const other = await login('other')
   expect((await apiRequest(other, `/folders/${FOLDER}/follow`)).following).toBe(false)
+  await navigate(other, `/summary/${KEY}`)
+  for (const name of ['Booking followers', 'Folder followers']) {
+    await expect(other.getByRole('region', { name }).getByText('Admin', { exact: true })).toBeVisible()
+  }
+  await other.screenshot({ path: path.join(output, 'booking-followers.png'), fullPage: true })
+  await navigate(other, `/summary/folders/${FOLDER}`)
+  await expect(other.getByRole('region', { name: 'Folder followers' }).getByText('Admin', { exact: true })).toBeVisible()
   await apiRequest(other, `/bookings/${FUTURE}/notes`, 'POST', {
     status_code: 'BUNDLE', note: 'A new monthly booking in a followed folder', expected_version: 0,
     client_request_id: crypto.randomUUID(), confirm_new: true, supplier_name: 'Example Hotel', supplier_type: 'hotel',
@@ -58,14 +66,17 @@ try {
   await expect(admin.locator('.booking-summary-card')).toContainText('CW 2154654-RDU-2610')
   await expect(admin.getByRole('button', { name: 'Follow booking', exact: true }).first()).toBeVisible()
   await expect(admin.getByRole('button', { name: 'Unfollow folder', exact: true }).first()).toBeVisible()
+  await expect(admin.getByRole('region', { name: 'Booking followers' }).getByText('No followers yet')).toBeVisible()
+  await expect(admin.getByRole('region', { name: 'Folder followers' }).getByText('You', { exact: true })).toBeVisible()
   await navigate(admin, '/')
   await admin.getByRole('button', { name: 'Following', exact: true }).click()
   await expect(admin.locator('.followed-folder')).toHaveCount(1)
   for (const width of [320, 375, 768, 1440]) {
     await admin.setViewportSize({ width, height: 1000 })
     await admin.evaluate(() => scrollTo(0, 0))
-    expect(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
     await admin.screenshot({ path: path.join(output, `folder-follow-${width}.png`), fullPage: true })
+    const pageWidth = await admin.evaluate(() => document.documentElement.scrollWidth)
+    expect(pageWidth, `Following tab at ${width}px`).toBeLessThanOrEqual(width + 1)
   }
   await admin.locator('.followed-folder').getByRole('button', { name: 'Unfollow folder', exact: true }).click()
   await expect(admin.locator('.followed-folder')).toHaveCount(0)
@@ -73,6 +84,8 @@ try {
   await expect(admin.locator('.collaboration-list tbody')).toContainText('CW 2154654-RDU-2609')
   expect((await apiRequest(admin, `/folders/${FOLDER}/follow`)).following).toBe(false)
   expect((await apiRequest(admin, '/watching')).total).toBe(1)
+  await other.reload()
+  await expect(other.getByRole('region', { name: 'Folder followers' }).getByText('No followers yet')).toBeVisible()
   expect(errors).toEqual([])
   process.stdout.write(JSON.stringify({ result: 'passed' }) + '\n')
 } finally { await browser.close() }

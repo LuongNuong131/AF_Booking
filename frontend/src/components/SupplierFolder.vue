@@ -9,7 +9,7 @@ import { timeouts } from '../config/timeouts'
 import { build_key } from '../utils/bookingKey'
 import { zonedToday } from '../utils/summaryFilters'
 import FolderCard from './FolderCard.vue'
-import FolderFollowButton from './FolderFollowButton.vue'
+import FollowPanel from './FollowPanel.vue'
 import { folderKey } from '../utils/folderKey'
 import BookingMonthList from './BookingMonthList.vue'
 import SupplierEditor from './SupplierEditor.vue'
@@ -58,8 +58,10 @@ function newMonth() {
     >
       <div v-for="n in 3" :key="n" class="skeleton-line" />
     </div>
-    <template v-if="value"
-      ><FolderCard :folder="value.folder" :selectable="false" /><FolderFollowButton :folder-key="folderKey(value.folder)" /><p class="muted">{{ t('followUi.hint') }}</p><SupplierEditor
+    <template v-if="value">
+      <FolderCard :folder="value.folder" :selectable="false" />
+      <FollowPanel scope="folder" :target-key="folderKey(value.folder)" />
+      <SupplierEditor
         :cw="cw"
         :name="value.folder.supplier_name"
         :type="value.folder.supplier_type"
@@ -78,8 +80,8 @@ function newMonth() {
           {{ t('folderUi.openMonth') }}
         </button>
       </form>
-      <BookingMonthList :months="value.months" @open="emit('open', $event)"
-    /></template>
+      <BookingMonthList :months="value.months" @open="emit('open', $event)" />
+    </template>
     <p v-if="store.liveError" class="movement-hint">
       {{ t('folderUi.liveError') }}
       <button type="button" class="text-button" @click="load(true)">

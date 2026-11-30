@@ -650,6 +650,7 @@
     "watching": "Đang theo dõi",
     "assignments": "Người theo dõi",
     "assignedTab": "Giao việc",
+    "assignedToYou": "Việc được giao",
     "assignLabel": "Nhờ đồng nghiệp xử lý booking này",
     "assigneeId": "Người dùng #{id}",
     "clear": "Bỏ người được giao",
@@ -1229,6 +1230,12 @@
     "emptyHandled": "Booking này chưa có ticket đã được xử lý."
   },
   "followUi": {
+    "bookingFollowers": "Người theo dõi booking",
+    "folderFollowers": "Người theo dõi folder",
+    "noFollowers": "Chưa có người theo dõi",
+    "you": "Bạn",
+    "showMore": "Xem thêm {count} người",
+    "showLess": "Thu gọn",
     "follow": "Theo dõi folder",
     "unfollow": "Bỏ theo dõi folder",
     "hint": "Theo dõi folder một lần để nhận cập nhật cho mọi tháng, kể cả các tháng mới.",

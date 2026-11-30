@@ -5,11 +5,15 @@ import { useI18n } from 'vue-i18n'
 import { summaryReturn } from '../utils/summaryFilters'
 import BookingWorkspace from '../components/BookingWorkspace.vue'
 import { parseBookingKey, formatBookingKey } from '../utils/bookingKey'
+import { folderKey } from '../utils/folderKey'
 const { t } = useI18n(),
   route = useRoute(),
   router = useRouter()
 const key = computed(() => String(route.params.key))
-const cw = computed(() => parseBookingKey(key.value)?.cw_number)
+const folder = computed(() => {
+  const parsed = parseBookingKey(key.value)
+  return parsed && 'station_code' in parsed ? folderKey(parsed) : undefined
+})
 </script>
 <template>
   <section class="booking-detail-view">
@@ -29,15 +33,15 @@ const cw = computed(() => parseBookingKey(key.value)?.cw_number)
       </button>
       <nav class="folder-breadcrumbs" :aria-label="t('folderUi.breadcrumb')">
         <RouterLink to="/summary">{{ t('pages.summaryTitle') }}</RouterLink
-        ><template v-if="cw"
+        ><template v-if="folder"
           ><span aria-hidden="true">›</span
           ><RouterLink
             :to="{
               name: 'summary-folder',
-              params: { cw },
+              params: { cw: folder },
               query: { from: '/summary?view=folders' },
             }"
-            >{{ cw }}</RouterLink
+            >{{ folder }}</RouterLink
           ></template
         ><span aria-hidden="true">›</span
         ><span aria-current="page">{{ formatBookingKey(key) }}</span>

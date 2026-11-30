@@ -85,6 +85,7 @@ const identity = computed(() =>
       :booking-key="booking.booking_key"
       :count="booking.my_tasks?.length"
     />
+    <slot name="followers" />
     <InvoicePanel
       v-if="booking.snapshot"
       readonly
