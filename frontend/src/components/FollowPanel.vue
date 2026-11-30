@@ -74,7 +74,7 @@ useViewRefresh(load)
       {{ t('followUi.noFollowers') }}
     </p>
     <ul v-if="visible.length" class="follower-list" :aria-label="title">
-      <li v-for="(person, index) in visible" :key="person.id" :data-tone="index % 3">
+      <li v-for="person in visible" :key="person.id" :data-tone="person.id % 3">
         <UserAvatar :name="person.full_name" small />
         <span>{{ person.full_name }}</span>
         <small v-if="person.id === auth.user?.id">{{ t('followUi.you') }}</small>
