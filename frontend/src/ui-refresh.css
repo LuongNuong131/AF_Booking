@@ -193,3 +193,74 @@ h2 { font-weight: 780; }
 @media (prefers-reduced-motion: reduce) {
   .nav-item, .button, .icon-button, .palette-trigger, .work-card, .folder-card, .ticket-card { transition: none; }
 }
+
+/* Route choreography: quiet, fast, and spatially consistent. */
+.page-enter-active,
+.page-leave-active {
+  transition:
+    opacity 260ms cubic-bezier(.22, 1, .36, 1),
+    transform 340ms cubic-bezier(.22, 1, .36, 1),
+    filter 260ms ease;
+  will-change: opacity, transform, filter;
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0) scale(.992);
+  filter: blur(2px);
+}
+.page-leave-to {
+  opacity: 0;
+  transform: translate3d(0, -7px, 0) scale(.997);
+  filter: blur(1px);
+}
+.page-enter-to,
+.page-leave-from {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0);
+}
+
+.route-progress {
+  position: relative;
+  overflow: hidden;
+  height: 3px;
+  margin: -18px 0 24px;
+  padding: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  color: transparent;
+}
+.route-progress::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 42%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, var(--primary), var(--accent), transparent);
+  animation: premium-route-progress 1.15s cubic-bezier(.4, 0, .2, 1) infinite;
+}
+@keyframes premium-route-progress {
+  0% { transform: translateX(-125%); opacity: 0; }
+  18% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { transform: translateX(255%); opacity: 0; }
+}
+
+@media (max-width: 640px) {
+  .route-progress { margin: -10px 0 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active,
+  .page-leave-active {
+    transition: opacity 120ms linear;
+    transform: none;
+    filter: none;
+  }
+  .page-enter-from,
+  .page-leave-to {
+    transform: none;
+    filter: none;
+  }
+  .route-progress::before { animation: none; width: 100%; opacity: .7; }
+}

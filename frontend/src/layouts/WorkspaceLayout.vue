@@ -152,7 +152,13 @@ async function logout() {
         <div v-if="ui.routeLoading" class="route-progress" role="status">
           {{ t('common.loading') }}
         </div>
-        <ErrorBoundary :reset-key="route.fullPath"><RouterView /></ErrorBoundary>
+        <ErrorBoundary :reset-key="route.fullPath">
+          <RouterView v-slot="{ Component, route: viewRoute }">
+            <Transition name="page" mode="out-in" appear>
+              <component :is="Component" :key="viewRoute.fullPath" />
+            </Transition>
+          </RouterView>
+        </ErrorBoundary>
       </main>
     </div>
     <ShortcutHelp /><CommandPalette v-if="ui.paletteOpen" />

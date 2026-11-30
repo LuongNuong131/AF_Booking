@@ -33,6 +33,10 @@ const sections = [
           :aria-label="t('opsUi.degraded')"
       /></RouterLink>
     </nav>
-    <RouterView />
+    <RouterView v-slot="{ Component, route: viewRoute }">
+      <Transition name="page" mode="out-in">
+        <component :is="Component" :key="viewRoute.fullPath" />
+      </Transition>
+    </RouterView>
   </section>
 </template>

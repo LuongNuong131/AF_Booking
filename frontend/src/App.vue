@@ -44,13 +44,17 @@ async function retryRoute() {
       {{ t('route.retry') }}
     </button>
   </div>
-  <ErrorBoundary :reset-key="route.fullPath"
-    ><RouterView v-if="route.meta.public || auth.isAuthenticated" />
+  <ErrorBoundary :reset-key="route.fullPath">
+    <RouterView v-if="route.meta.public || auth.isAuthenticated" v-slot="{ Component, route: viewRoute }">
+      <Transition name="page" mode="out-in" appear>
+        <component :is="Component" :key="viewRoute.fullPath" />
+      </Transition>
+    </RouterView>
     <div v-else class="initial-shell">
       <BrandMark />
       <span>{{ t('common.loading') }}</span>
-    </div></ErrorBoundary
-  >
+    </div>
+  </ErrorBoundary>
   <div class="notice-stack" aria-live="polite" aria-relevant="additions">
     <div
       v-for="notice in ui.notices"
