@@ -74,8 +74,9 @@ try {
   for (const width of [320, 375, 768, 1440]) {
     await admin.setViewportSize({ width, height: 1000 })
     await admin.evaluate(() => scrollTo(0, 0))
-    expect(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true)
     await admin.screenshot({ path: path.join(output, `folder-follow-${width}.png`), fullPage: true })
+    const pageWidth = await admin.evaluate(() => document.documentElement.scrollWidth)
+    expect(pageWidth, `Following tab at ${width}px`).toBeLessThanOrEqual(width + 1)
   }
   await admin.locator('.followed-folder').getByRole('button', { name: 'Unfollow folder', exact: true }).click()
   await expect(admin.locator('.followed-folder')).toHaveCount(0)

@@ -1404,7 +1404,7 @@ kbd {
   border-top: 1px solid var(--line);
   margin-top: 24px;
 }
-.booking-summary-card header {
+.booking-summary-card > header {
   display: flex;
   align-items: center;
   gap: 10px;

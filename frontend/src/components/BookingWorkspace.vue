@@ -486,11 +486,14 @@ defineExpose({
             {{ t('confirm_new') }}
           </button>
         </aside>
-        <BookingSummaryCard :booking="w.current" @supplier-updated="w.refresh" />
-        <div v-if="w.current.exists && w.key" class="booking-follow-panels">
-          <FollowPanel scope="booking" :target-key="w.key" :watching="w.snapshot?.my_watching" />
-          <FollowPanel v-if="w.current.group" scope="folder" :target-key="folderKey(w.current.group)" />
-        </div>
+        <BookingSummaryCard :booking="w.current" @supplier-updated="w.refresh">
+          <template #followers>
+            <div v-if="w.current.exists && w.key" class="booking-follow-panels">
+              <FollowPanel scope="booking" :target-key="w.key" :watching="w.snapshot?.my_watching" />
+              <FollowPanel v-if="w.current.group" scope="folder" :target-key="folderKey(w.current.group)" />
+            </div>
+          </template>
+        </BookingSummaryCard>
         <BookingTicketHistory v-if="w.key && w.current?.exists" :key="`tickets-${w.key}`" ref="ticketHistory" :booking-key="w.key" @create="ticketPanel?.open()" />
         <BookingTicketPanel v-if="w.key && w.current?.exists" :key="w.key" ref="ticketPanel" :booking-key="w.key" @created="ticketHistory?.showCreated()" />
         <BookingTimeline

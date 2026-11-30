@@ -372,6 +372,7 @@ h2 { font-weight: 780; }
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   align-items: stretch;
   gap: .75rem;
+  margin-block: 1rem;
 }
 .supplier-folder > .follow-panel { margin-block: .875rem; }
 .summary-folder-detail > .supplier-folder { padding: clamp(.875rem, 3vw, 1.75rem); border-radius: 1.125rem; }
