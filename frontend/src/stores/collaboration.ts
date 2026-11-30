@@ -8,12 +8,15 @@ import { errorMessage } from '../api/request-error'
 import { timeouts } from '../config/timeouts'
 import type { FolderFollowState, WatchState } from '../types/api.generated'
 
+type FollowChange = { scope: 'booking' | 'folder'; key: string }
+
 export const useCollaborationStore = defineStore('collaboration', () => {
   const watched = ref<Record<string, boolean>>({}),
     pending = ref<string[]>([]),
     assignedCount = ref(0),
     revision = ref(0)
   const followingFolders = ref<Record<string, boolean>>({}), folderPending = ref<string[]>([])
+  const followChange = ref<FollowChange>()
   const owned = new Set<() => void>(),
     auth = useAuthStore(),
     ui = useUiStore()
@@ -69,6 +72,7 @@ export const useCollaborationStore = defineStore('collaboration', () => {
       if (generation !== auth.epoch) return false
       if (result) {
         watched.value = { ...watched.value, [key]: result.watching }
+        followChange.value = { scope: 'booking', key }
         revision.value++
         return true
       }
@@ -100,7 +104,10 @@ export const useCollaborationStore = defineStore('collaboration', () => {
       if (epoch !== auth.epoch) return false
       if (result) {
         followingFolders.value = { ...followingFolders.value, [key]: result.following }
-        if (enabled !== undefined) revision.value++
+        if (enabled !== undefined) {
+          followChange.value = { scope: 'folder', key }
+          revision.value++
+        }
         return true
       }
       if (request.error.value) ui.notify(errorMessage(request.error.value), 'error')
@@ -109,6 +116,11 @@ export const useCollaborationStore = defineStore('collaboration', () => {
       owned.delete(request.cancel)
       if (epoch === auth.epoch) folderPending.value = folderPending.value.filter(k => k !== key)
     }
+  }
+  function reconcileBookingFollow(key: string, watching: boolean) {
+    const previous = watched.value[key]
+    watched.value = { ...watched.value, [key]: watching }
+    if ((previous ?? false) !== watching) followChange.value = { scope: 'booking', key }
   }
   async function acceptNote(
     key: string,
@@ -122,7 +134,7 @@ export const useCollaborationStore = defineStore('collaboration', () => {
       !pending.value.includes(key) &&
       (touched.get(key) ?? 0) < Date.parse(queuedAt)
     ) {
-      watched.value = { ...watched.value, [key]: watching }
+      reconcileBookingFollow(key, watching)
       return
     }
     // UUID replay retains its original response, which may predate a later watch
@@ -149,7 +161,7 @@ export const useCollaborationStore = defineStore('collaboration', () => {
         version === versions.get(key) &&
         !pending.value.includes(key)
       )
-        watched.value = { ...watched.value, [key]: result.snapshot.my_watching }
+        reconcileBookingFollow(key, result.snapshot.my_watching)
     } finally {
       owned.delete(request.cancel)
     }
@@ -171,13 +183,14 @@ export const useCollaborationStore = defineStore('collaboration', () => {
     countRequest.cancel()
     watched.value = {}
     followingFolders.value = {}
+    followChange.value = undefined
     folderPending.value = []
     pending.value = []
     assignedCount.value = 0
     revision.value++
   }
   return {
-    followingFolders, folderPending, folderFollow, seedFolder,
+    followingFolders, folderPending, folderFollow, seedFolder, followChange,
     watched,
     pending,
     assignedCount,

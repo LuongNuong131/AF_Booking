@@ -94,16 +94,7 @@ onScopeDispose(() => {
 </script>
 <template>
   <section class="summary-folders">
-    <header class="page-heading summary-heading">
-      <div>
-        <p class="page-eyebrow">{{ t('bookingUi.summaryEyebrow') }}</p>
-        <h1>{{ t('pages.summaryTitle') }}</h1>
-        <p>{{ t('folderUi.summaryDescription') }}</p>
-      </div>
-      <button type="button" class="button" @click="load(true)">
-        {{ t('bookingUi.refresh') }}
-      </button>
-    </header>
+    <slot :refresh="() => load(true)" />
     <section class="summary-controls" :aria-label="t('bookingUi.filters')">
       <label class="summary-search"
         ><BaseIcon name="search" /><span class="sr-only">{{ t('folderUi.findFolders') }}</span

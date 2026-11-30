@@ -84,7 +84,6 @@ async function logout() {
         /></RouterLink>
       </nav>
       <div class="sidebar-bottom">
-        <div class="workspace-note"><span class="workspace-note-line" />{{ t('app.footer') }}</div>
         <button type="button" class="sidebar-help" @click="ui.shortcutHelp = true">
           <BaseIcon name="keyboard" /><span>{{ t('shortcuts.open') }}</span
           ><kbd>{{ t('shortcuts.keys.help') }}</kbd>
@@ -110,8 +109,7 @@ async function logout() {
             @click="mobileOpen = !mobileOpen"
           >
             <BaseIcon name="menu" /></button
-          ><RouterLink class="mobile-brand-title" to="/"><BrandMark /><span>{{ t('app.name') }}</span></RouterLink><span class="workspace-label">{{ t('app.workspace') }}</span
-          ><BaseIcon name="chevron" class="context-chevron" /><span class="topbar-page">{{ currentPage }}</span><span
+          ><RouterLink class="mobile-brand-title" to="/"><BrandMark /><span>{{ t('app.name') }}</span></RouterLink><span class="topbar-page">{{ currentPage }}</span><span
             class="connection-status"
             :class="realtime.state"
             :aria-label="t('realtime.label', { state: t(`realtime.${realtime.state}`) })"

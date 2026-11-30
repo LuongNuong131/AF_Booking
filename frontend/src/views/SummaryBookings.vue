@@ -224,16 +224,7 @@ function refreshPage() {
 </script>
 <template>
   <section class="summary-view">
-    <header class="page-heading summary-heading">
-      <div>
-        <p class="page-eyebrow">{{ t('bookingUi.summaryEyebrow') }}</p>
-        <h1>{{ t('pages.summaryTitle') }}</h1>
-        <p>{{ t('bookingUi.summaryIntro') }}</p>
-      </div>
-      <button type="button" class="button" @click="load(true)">
-        {{ t('bookingUi.refresh') }}
-      </button>
-    </header>
+    <slot :refresh="() => load(true)" />
     <section class="summary-controls" :aria-label="t('bookingUi.filters')">
       <label class="summary-search"
         ><BaseIcon name="search" /><span class="sr-only">{{

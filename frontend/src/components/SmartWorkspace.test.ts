@@ -53,27 +53,26 @@ function render() {
   return wrapper
 }
 it('renders breadcrumbs and navigates back by Escape and empty-input Backspace, reusing cached months', async () => {
-  const get = vi.spyOn(api, 'get').mockImplementation(async (url) => ({
-    data:
-      url === '/statuses'
-        ? statuses
-        : url.startsWith('/folders/')
-          ? folderDetail()
-          : url === '/bookings/lookup'
-            ? folderLookup()
-            : {
-                kind: 'station',
-                query: 'YUL',
-                station: { code: 'YUL', name: 'Montreal' },
-                sections: [
-                  { type: 'hotel', items: [folder()] },
-                  { type: 'transportation', items: [] },
-                ],
-                total: 1,
-                page: 1,
-                size: 20,
-              },
-  }))
+  const get = vi.spyOn(api, 'get').mockImplementation(async (url) => {
+    if (url === '/statuses') return { data: statuses }
+    if (url.endsWith('/followers')) return { data: [] }
+    if (url.startsWith('/folders/')) return { data: folderDetail() }
+    if (url === '/bookings/lookup') return { data: folderLookup() }
+    return {
+      data: {
+        kind: 'station',
+        query: 'YUL',
+        station: { code: 'YUL', name: 'Montreal' },
+        sections: [
+          { type: 'hotel', items: [folder()] },
+          { type: 'transportation', items: [] },
+        ],
+        total: 1,
+        page: 1,
+        size: 20,
+      },
+    }
+  })
   render()
   await flushPromises()
   await wrapper!.get('#booking-input').setValue('YUL')
@@ -134,14 +133,11 @@ it('shows typo suggestions with keyboard navigation and requires a deliberate ne
       },
     ],
   }
-  const get = vi.spyOn(api, 'get').mockImplementation(async (url, config) => ({
-    data:
-      url === '/statuses'
-        ? statuses
-        : (config?.params as { key?: string } | undefined)?.key === KEY
-          ? lookup()
-          : missing,
-  }))
+  const get = vi.spyOn(api, 'get').mockImplementation(async (url, config) => {
+    if (url === '/statuses') return { data: statuses }
+    if (url.endsWith('/followers')) return { data: [] }
+    return { data: (config?.params as { key?: string } | undefined)?.key === KEY ? lookup() : missing }
+  })
   render()
   await flushPromises()
   await wrapper!.get('#booking-input').setValue('CW2154655-RDU-2609')

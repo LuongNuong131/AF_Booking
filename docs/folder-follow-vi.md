@@ -10,6 +10,9 @@ Mở folder từ danh sách để chọn tháng. Bỏ theo dõi folder không b�
 được theo dõi riêng, và ngược lại. Theo dõi là lựa chọn cá nhân, không thay đổi quyền
 truy cập của bất kỳ người dùng nào.
 
+Trang chi tiết hiển thị tên các tài khoản đang hoạt động đã follow. Booking có hai
+danh sách riêng cho lượt follow của tháng đang xem và lượt follow của folder.
+
 Khi người khác thêm note, người theo dõi folder nhận thông báo cho booking cụ thể
 được cập nhật. Các tháng tương lai tự được bao phủ mà không tạo subscription riêng
 cho từng tháng. Người follow cả folder và booking chỉ nhận một thông báo cho một
@@ -27,6 +30,9 @@ không đưa code, dữ liệu hoặc migration phân công đó lên main.
 API mới: `GET/PUT/DELETE /api/v1/folders/{CW-STATION}/follow` và
 `GET /api/v1/following/folders?page=1&size=10`. API `/watch` và `/watching` của booking
 được giữ tương thích; chữ Watch chỉ được thay bằng Follow trên giao diện.
+Đọc danh sách người theo dõi từ `GET /api/v1/bookings/{key}/followers` hoặc
+`GET /api/v1/folders/{CW-STATION}/followers`. Hai API yêu cầu đăng nhập và chỉ trả về
+ID cùng tên hiển thị của người theo dõi.
 
 Render đang cấu hình tự deploy branch main, chạy `alembic upgrade head` khi khởi động.
 Sau khi push cần xác minh đúng commit đã live trên Render và frontend Vercel.

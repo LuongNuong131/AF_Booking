@@ -12,7 +12,7 @@ from app.schemas.collaboration import (
     FolderFollowState,
     WatchState,
 )
-from app.schemas.contracts import FolderCard, Page
+from app.schemas.contracts import AgentSummary, FolderCard, Page
 from app.services.audit import AuditContext
 from app.services.session_cache import CurrentUser
 
@@ -30,6 +30,11 @@ async def watch(key: KeyPath, request: Request, user: UserDep):
 @router.delete("/bookings/{key}/watch", response_model=WatchState)
 async def unwatch(key: KeyPath, request: Request, user: UserDep):
     return await request.app.state.collaboration.watch(key, user, False)
+
+
+@router.get("/bookings/{key}/followers", response_model=list[AgentSummary])
+async def booking_followers(key: KeyPath, request: Request, user: UserDep):
+    return await request.app.state.collaboration.booking_followers(key)
 
 
 @router.get("/watching", response_model=Page[BookingItem])
@@ -76,6 +81,11 @@ async def follow_folder(cw: KeyPath, request: Request, user: UserDep):
 @router.delete("/folders/{cw}/follow", response_model=FolderFollowState)
 async def unfollow_folder(cw: KeyPath, request: Request, user: UserDep):
     return await request.app.state.collaboration.follow_folder(cw, user, False)
+
+
+@router.get("/folders/{cw}/followers", response_model=list[AgentSummary])
+async def folder_followers(cw: KeyPath, request: Request, user: UserDep):
+    return await request.app.state.collaboration.folder_followers(cw)
 
 
 @router.get("/following/folders", response_model=Page[FolderCard])

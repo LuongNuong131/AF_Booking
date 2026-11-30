@@ -650,6 +650,7 @@
     "watching": "Following",
     "assignments": "Assignments",
     "assignedTab": "Assigned to me",
+    "assignedToYou": "Open assignments",
     "assignLabel": "Ask someone to handle this booking",
     "assigneeId": "User #{id}",
     "clear": "Remove assignee",
@@ -1229,6 +1230,12 @@
     "emptyHandled": "No handled tickets for this booking yet."
   },
   "followUi": {
+    "bookingFollowers": "Booking followers",
+    "folderFollowers": "Folder followers",
+    "noFollowers": "No followers yet",
+    "you": "You",
+    "showMore": "Show {count} more",
+    "showLess": "Show fewer",
     "follow": "Follow folder",
     "unfollow": "Unfollow folder",
     "hint": "Follow this folder once to receive updates for all its months, including new months.",

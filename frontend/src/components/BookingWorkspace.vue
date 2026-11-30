@@ -17,6 +17,7 @@ import { useBookingShortcuts } from '../composables/useBookingShortcuts'
 import { useRequest } from '../composables/useRequest'
 import { api } from '../api/client'
 import { parseBookingKey, formatBookingKey, build_key } from '../utils/bookingKey'
+import { folderKey } from '../utils/folderKey'
 import { useFoldersStore } from '../stores/folders'
 import { timeouts } from '../config/timeouts'
 import type { StationOption } from '../types/api.generated'
@@ -24,8 +25,7 @@ import BookingSummaryCard from './BookingSummaryCard.vue'
 import BookingTimeline from './BookingTimeline.vue'
 import NoteForm from './NoteForm.vue'
 import InvoicePanel from './InvoicePanel.vue'
-import WatchButton from './WatchButton.vue'
-import FolderFollowButton from './FolderFollowButton.vue'
+import FollowPanel from './FollowPanel.vue'
 import AssigneePicker from './AssigneePicker.vue'
 import RequestStatus from './RequestStatus.vue'
 import BaseIcon from './BaseIcon.vue'
@@ -227,8 +227,8 @@ defineExpose({
     @keydown="resultsKeyboard"
   >
     <header v-if="!detail" class="work-card-heading">
-      <div>
-        <p class="page-eyebrow">{{ t('bookingUi.workspaceEyebrow') }}</p>
+      <div class="work-card-title">
+        <span class="workspace-section-icon"><BaseIcon name="search" /></span>
         <h2>{{ t('bookingUi.work') }}</h2>
       </div>
       <span class="shortcut-hint">{{ t('bookingUi.focusShortcut') }}</span>
@@ -254,7 +254,7 @@ defineExpose({
           :aria-label="t('bookingUi.lookUp')"
           @click="lookup"
         >
-          <BaseIcon name="arrow" /></button
+          <BaseIcon name="search" /></button
         ><button
           v-if="w.input"
           type="button"
@@ -486,12 +486,11 @@ defineExpose({
             {{ t('confirm_new') }}
           </button>
         </aside>
-        <BookingSummaryCard :booking="w.current" @supplier-updated="w.refresh" /><WatchButton
-          v-if="w.current?.exists && w.key"
-          :booking-key="w.key"
-          :watching="w.snapshot?.my_watching"
-        />
-        <FolderFollowButton v-if="w.current?.exists && w.key" :folder-key="w.key.slice(0, -5)" />
+        <BookingSummaryCard :booking="w.current" @supplier-updated="w.refresh" />
+        <div v-if="w.current.exists && w.key" class="booking-follow-panels">
+          <FollowPanel scope="booking" :target-key="w.key" :watching="w.snapshot?.my_watching" />
+          <FollowPanel v-if="w.current.group" scope="folder" :target-key="folderKey(w.current.group)" />
+        </div>
         <BookingTicketHistory v-if="w.key && w.current?.exists" :key="`tickets-${w.key}`" ref="ticketHistory" :booking-key="w.key" @create="ticketPanel?.open()" />
         <BookingTicketPanel v-if="w.key && w.current?.exists" :key="w.key" ref="ticketPanel" :booking-key="w.key" @created="ticketHistory?.showCreated()" />
         <BookingTimeline

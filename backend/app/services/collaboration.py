@@ -34,6 +34,17 @@ def utcnow():
     return value.replace(microsecond=value.microsecond // 1000 * 1000)
 
 
+async def active_followers(session, subscriber_ids):
+    rows = (
+        await session.execute(
+            select(User.id, User.full_name)
+            .where(User.id.in_(subscriber_ids), User.is_active.is_(True), User.deleted_at.is_(None))
+            .order_by(User.full_name, User.id)
+        )
+    ).all()
+    return [AgentSummary(id=row.id, full_name=row.full_name) for row in rows]
+
+
 async def insert_notifications(session, rows, key, agent_name):
     if not rows:
         return []
@@ -87,10 +98,28 @@ class CollaborationService:
     def tx(self, **kwargs):
         return transaction(self.engine, self.settings, **kwargs)
 
-    async def watch(self, key, user, enabled):
+    def require_booking_key(self, key):
         parsed = parse(key, self.settings.station_code_pattern)
         if not isinstance(parsed, ParsedKey) or parsed.key != key:
             raise ApiException(ErrorCode.INVALID_BOOKING_KEY)
+
+    async def booking_followers(self, key):
+        self.require_booking_key(key)
+        async with self.tx() as session:
+            booking_id = await session.scalar(
+                select(Booking.id)
+                .join(BookingGroup, BookingGroup.id == Booking.group_id)
+                .where(Booking.booking_key == key)
+            )
+            if booking_id is None:
+                raise ApiException(ErrorCode.NOT_FOUND)
+            return await active_followers(
+                session,
+                select(BookingWatcher.user_id).where(BookingWatcher.booking_id == booking_id),
+            )
+
+    async def watch(self, key, user, enabled):
+        self.require_booking_key(key)
 
         def committed():
             self.reads._totals.clear()
@@ -168,6 +197,14 @@ class CollaborationService:
                     entity_id=str(group.id),
                 )
         return FolderFollowState(following=enabled)
+
+    async def folder_followers(self, key):
+        async with self.tx() as session:
+            group = await self.folder(session, key)
+            return await active_followers(
+                session,
+                select(FolderFollower.user_id).where(FolderFollower.group_id == group.id),
+            )
 
     async def following_folders(self, user, page, size):
         async with self.tx() as session:

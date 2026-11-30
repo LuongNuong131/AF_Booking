@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 import test_booking_database as support
 from sqlalchemy import func, select, update
 
-from app.models import BookingGroup, FolderFollower
+from app.models import Booking, BookingGroup, FolderFollower, User
 
 migrated, password_pair, rig = support.migrated, support.password_pair, support.rig
 pytestmark = support.pytestmark
@@ -18,6 +18,48 @@ async def follow(rig, method="PUT", actor="admin", key=FOLDER):
     return await rig.client.request(
         method, f"/api/v1/folders/{key}/follow", headers=rig.headers[actor]
     )
+
+
+async def test_followers_are_visible_to_other_users_and_scoped_to_live_records(rig):
+    booking_path = f"/bookings/{KEY}/followers"
+    folder_path = f"/folders/{FOLDER}/followers"
+    watch_path = f"/api/v1/bookings/{KEY}/watch"
+    await rig.save()
+    assert (await rig.save(key=KEY.replace("RDU", "YUL"))).status_code == 200
+    for path in (booking_path, folder_path):
+        assert (await rig.client.get("/api/v1" + path)).status_code == 401
+        assert (await rig.get(path, user="other")).json() == []
+
+    assert (await follow(rig)).status_code == 200
+    for actor in ("admin", "agent"):
+        assert (await rig.client.put(watch_path, headers=rig.headers[actor])).status_code == 200
+    admin = {"id": 1, "full_name": "Admin"}
+    agent = {"id": 3, "full_name": "Agent"}
+    assert (await rig.get(booking_path, user="other")).json() == [admin, agent]
+    assert (await rig.get(folder_path, user="other")).json() == [admin]
+    assert (await rig.get(folder_path.replace("RDU", "YUL"), user="other")).json() == []
+    assert (await rig.get(f"/folders/{FOLDER[:-4]}/followers")).status_code == 422
+
+    assert (await rig.client.delete(watch_path, headers=rig.headers["admin"])).status_code == 200
+    assert (await rig.get(booking_path, user="other")).json() == [agent]
+    assert (await rig.get(folder_path, user="other")).json() == [admin]
+    async with rig.app.state.engine.begin() as conn:
+        await conn.execute(update(User).where(User.id == agent["id"]).values(is_active=False))
+    assert (await rig.get(booking_path, user="other")).json() == []
+    assert (await follow(rig, "DELETE")).status_code == 200
+    assert (await rig.get(folder_path, user="other")).json() == []
+
+    async with rig.app.state.engine.begin() as conn:
+        await conn.execute(
+            update(Booking).where(Booking.booking_key == KEY).values(deleted_at=datetime.now(UTC))
+        )
+        await conn.execute(
+            update(BookingGroup)
+            .where(BookingGroup.station_code == "RDU")
+            .values(deleted_at=datetime.now(UTC))
+        )
+    assert (await rig.get(booking_path, user="other")).status_code == 404
+    assert (await rig.get(folder_path, user="other")).status_code == 404
 
 
 async def test_follow_current_and_future_months_deduplicates_and_keeps_booking_follows(rig):
