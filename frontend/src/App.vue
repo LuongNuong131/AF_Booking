@@ -46,7 +46,7 @@ async function retryRoute() {
   </div>
   <ErrorBoundary :reset-key="route.fullPath">
     <RouterView v-if="route.meta.public || auth.isAuthenticated" v-slot="{ Component, route: viewRoute }">
-      <Transition name="page" mode="out-in" appear>
+      <Transition name="page" mode="out-in">
         <component :is="Component" :key="viewRoute.fullPath" />
       </Transition>
     </RouterView>

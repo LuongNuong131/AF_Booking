@@ -264,3 +264,217 @@ h2 { font-weight: 780; }
   }
   .route-progress::before { animation: none; width: 100%; opacity: .7; }
 }
+
+/* Refined interaction layer: feedback is tactile, brief, and never decorative for its own sake. */
+:root[data-theme='dark'] {
+  --page: #0b1220;
+  --surface: #121b2a;
+  --surface-soft: #182538;
+  --ink: #f1f5fc;
+  --muted: #9eacc1;
+  --line: #293950;
+  --primary: #9aafff;
+  --primary-hover: #b9c8ff;
+  --primary-soft: #223252;
+  --accent: #e6bd7c;
+  --accent-soft: #3b3020;
+  --nav-bg: #081323;
+  --nav-active: #193152;
+  --nav-ink: #dce7f8;
+  --nav-muted: #93a6c1;
+  --success: #70d7b0;
+  --danger: #ff9fb2;
+  --shadow: 0 18px 55px rgba(0, 0, 0, .28);
+  --shadow-hover: 0 24px 62px rgba(0, 0, 0, .38);
+  --el-bg-color: #121b2a;
+  --el-bg-color-page: #0b1220;
+  --el-bg-color-overlay: #17263b;
+  --el-fill-color: #1a2a40;
+  --el-fill-color-light: #1d2e45;
+  --el-fill-color-lighter: #20334c;
+  --el-fill-color-blank: #121b2a;
+  --el-text-color-primary: #f1f5fc;
+  --el-text-color-regular: #d0daea;
+  --el-text-color-secondary: #9eacc1;
+  --el-text-color-placeholder: #8192aa;
+  --el-border-color: #394c67;
+  --el-border-color-light: #2d405a;
+  --el-border-color-lighter: #253750;
+  --el-box-shadow-light: 0 10px 35px rgba(0, 0, 0, .22);
+  --el-mask-color: rgba(1, 7, 17, .78);
+}
+
+:root[data-theme='dark'] body {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(112, 145, 255, .12), transparent 25rem),
+    radial-gradient(circle at 0% 100%, rgba(230, 189, 124, .045), transparent 24rem),
+    var(--page);
+}
+:root[data-theme='dark'] .topbar {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .18);
+}
+:root[data-theme='dark'] .work-card,
+:root[data-theme='dark'] .summary-controls,
+:root[data-theme='dark'] .report-control-panel {
+  background: linear-gradient(145deg, #142033, #111b2a);
+}
+:root[data-theme='dark'] .login-main { background: radial-gradient(circle at 90% 0%, rgba(112,145,255,.11), transparent 21rem), var(--surface); }
+:root[data-theme='dark'] .button.primary { color: #0c1730; }
+:root[data-theme='dark'] ::selection { background: rgba(154, 175, 255, .35); color: #f8fbff; }
+
+/* Buttons: hover elevates slightly, press returns to the surface. */
+.button,
+.icon-button,
+.palette-trigger,
+.sidebar-help,
+.text-button,
+.nav-item,
+.admin-tabs a,
+.mine-tab,
+.filter-details summary,
+.booking-ticket-tabs > button {
+  -webkit-tap-highlight-color: transparent;
+}
+.button:active:not(:disabled),
+.icon-button:active:not(:disabled),
+.palette-trigger:active:not(:disabled),
+.sidebar-help:active:not(:disabled),
+.nav-item:active,
+.admin-tabs a:active,
+.mine-tab:active,
+.booking-ticket-tabs > button:active {
+  transform: translateY(0) scale(.985);
+  transition-duration: 90ms;
+}
+.text-button { transition: color .16s ease, opacity .16s ease; }
+.text-button:active:not(:disabled) { opacity: .72; }
+
+/* Inputs: one restrained focus halo, shared by native and Element Plus controls. */
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea,
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper {
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+input:not([type='checkbox']):not([type='radio']):hover,
+select:hover,
+textarea:hover,
+.el-input__wrapper:hover,
+.el-textarea__inner:hover,
+.el-select__wrapper:hover {
+  border-color: color-mix(in srgb, var(--primary) 28%, var(--line));
+}
+input:not([type='checkbox']):not([type='radio']):focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.el-input__wrapper.is-focus,
+.el-select__wrapper.is-focused {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 13%, transparent);
+}
+
+/* Cards only lift on a real pointer; touch devices remain calm and stable. */
+@media (hover: hover) and (pointer: fine) {
+  .work-card,
+  .my-bookings-card,
+  .summary-controls,
+  .booking-table-wrap,
+  .profile-card,
+  .admin-card,
+  .import-panel,
+  .monthly-panel,
+  .report-control-panel,
+  .report-section,
+  .ticket-card,
+  .folder-card {
+    transition: box-shadow .24s ease, border-color .24s ease, transform .24s ease;
+  }
+  .work-card:hover,
+  .my-bookings-card:hover,
+  .summary-controls:hover,
+  .profile-card:hover,
+  .admin-card:hover,
+  .import-panel:hover,
+  .monthly-panel:hover,
+  .report-control-panel:hover,
+  .report-section:hover,
+  .ticket-card:hover,
+  .folder-card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--primary) 22%, var(--line));
+  }
+  .booking-table-wrap:hover { border-color: color-mix(in srgb, var(--primary) 16%, var(--line)); }
+}
+
+/* Page changes are intentionally quieter than the first pass: no blur and only a 6px lift. */
+.page-enter-active,
+.page-leave-active {
+  transition: opacity 180ms ease-out, transform 220ms cubic-bezier(.22, 1, .36, 1);
+  filter: none;
+}
+.page-enter-from { opacity: 0; transform: translate3d(0, 6px, 0); filter: none; }
+.page-leave-to { opacity: 0; transform: translate3d(0, -3px, 0); filter: none; }
+.page-enter-to,
+.page-leave-from { opacity: 1; transform: translate3d(0, 0, 0); filter: none; }
+
+@media (max-width: 640px) {
+  /* Keep mobile tactile, but remove hover-like lifts and expensive shadows. */
+  .work-card,
+  .my-bookings-card,
+  .summary-controls,
+  .booking-table-wrap,
+  .profile-card,
+  .admin-card,
+  .import-panel,
+  .monthly-panel,
+  .report-control-panel,
+  .report-section,
+  .ticket-card,
+  .folder-card { transform: none !important; box-shadow: 0 10px 30px rgba(16, 34, 62, .06); }
+  :root[data-theme='dark'] .work-card,
+  :root[data-theme='dark'] .my-bookings-card,
+  :root[data-theme='dark'] .summary-controls,
+  :root[data-theme='dark'] .booking-table-wrap,
+  :root[data-theme='dark'] .profile-card,
+  :root[data-theme='dark'] .admin-card,
+  :root[data-theme='dark'] .import-panel,
+  :root[data-theme='dark'] .monthly-panel,
+  :root[data-theme='dark'] .report-control-panel,
+  :root[data-theme='dark'] .report-section,
+  :root[data-theme='dark'] .ticket-card,
+  :root[data-theme='dark'] .folder-card { box-shadow: 0 12px 34px rgba(0, 0, 0, .2); }
+  .page-enter-active,
+  .page-leave-active { transition-duration: 150ms; }
+  .page-enter-from { transform: translate3d(0, 4px, 0); }
+  .page-leave-to { transform: translate3d(0, -2px, 0); }
+  .topbar { backdrop-filter: blur(12px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .icon-button,
+  .palette-trigger,
+  .sidebar-help,
+  .text-button,
+  .nav-item,
+  .admin-tabs a,
+  .mine-tab,
+  .filter-details summary,
+  .booking-ticket-tabs > button,
+  .work-card,
+  .my-bookings-card,
+  .summary-controls,
+  .booking-table-wrap,
+  .profile-card,
+  .admin-card,
+  .import-panel,
+  .monthly-panel,
+  .report-control-panel,
+  .report-section,
+  .ticket-card,
+  .folder-card { transition: none !important; }
+  .page-enter-active,
+  .page-leave-active { transition: opacity 100ms linear; }
+}

@@ -154,7 +154,7 @@ async function logout() {
         </div>
         <ErrorBoundary :reset-key="route.fullPath">
           <RouterView v-slot="{ Component, route: viewRoute }">
-            <Transition name="page" mode="out-in" appear>
+            <Transition name="page" mode="out-in">
               <component :is="Component" :key="viewRoute.fullPath" />
             </Transition>
           </RouterView>
