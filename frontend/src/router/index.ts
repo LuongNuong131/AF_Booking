@@ -14,6 +14,7 @@ declare module 'vue-router' {
     titleKey?: string
     descriptionKey?: string
     roles?: PublicUser['role'][]
+    keepViewOnQueryChange?: boolean
   }
 }
 export function createAppRouter(pinia: Pinia, history: RouterHistory = createWebHistory()) {
@@ -52,6 +53,7 @@ export function createAppRouter(pinia: Pinia, history: RouterHistory = createWeb
             meta: {
               titleKey: 'pages.summaryTitle',
               descriptionKey: 'pages.summaryDescription',
+              keepViewOnQueryChange: true,
             },
           },
           {
@@ -94,7 +96,7 @@ export function createAppRouter(pinia: Pinia, history: RouterHistory = createWeb
             path: 'reports/mine',
             name: 'my-daily-report',
             component: () => import('../views/MyDailyReportView.vue'),
-            meta: { titleKey: 'personalReportUi.title' },
+            meta: { titleKey: 'personalReportUi.title', keepViewOnQueryChange: true },
           },
           {
             path: 'tickets',
@@ -109,6 +111,7 @@ export function createAppRouter(pinia: Pinia, history: RouterHistory = createWeb
             meta: {
               titleKey: 'pages.reportsTitle',
               descriptionKey: 'pages.reportsDescription',
+              keepViewOnQueryChange: true,
             },
           },
           {

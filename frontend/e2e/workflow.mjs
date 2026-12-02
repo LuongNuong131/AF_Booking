@@ -35,6 +35,58 @@ try {
   await agent.getByRole('button', { name: 'Export Excel', exact: true }).click()
   expect((await reportDownload).suggestedFilename()).toContain('af-booking-mine-')
   await agent.screenshot({ path: path.join(output, 'my-daily-report.png'), fullPage: true })
+
+  const controls = agent.locator('.report-control-panel')
+  const mountedControls = await controls.elementHandle()
+  const dates = controls.locator('input[type="date"]')
+  const today = await dates.nth(1).inputValue()
+  const offset = days => {
+    const date = new Date(`${today}T12:00:00Z`)
+    date.setUTCDate(date.getUTCDate() + days)
+    return date.toISOString().slice(0, 10)
+  }
+  const ranges = [
+    ['Yesterday', offset(-1), offset(-1)],
+    ['Last 7 days', offset(-6), today],
+    ['This month', `${today.slice(0, 7)}-01`, today],
+    ['Today', today, today],
+  ]
+  let reportRequests = 0
+  agent.on('request', request => {
+    if (new URL(request.url()).pathname.endsWith('/reports/center')) reportRequests++
+  })
+  const stations = agent.locator('.report-breakdown-tabs').getByRole('button', { name: 'Stations', exact: true })
+  await stations.click()
+  for (const [label, from, to] of ranges) {
+    const button = controls.getByRole('button', { name: label, exact: true })
+    const changed = agent.waitForResponse(response => {
+      const url = new URL(response.url())
+      return url.pathname.endsWith('/reports/center') &&
+        url.searchParams.get('date_from') === from &&
+        url.searchParams.get('date_to') === to
+    })
+    await button.click()
+    expect((await changed).ok()).toBe(true)
+    await expect(agent.locator('.trend-range span')).toHaveText([from, to])
+    await expect(button).toHaveAttribute('aria-pressed', 'true')
+    await expect(stations).toHaveAttribute('aria-pressed', 'true')
+    expect(await mountedControls.evaluate(element => element.isConnected)).toBe(true)
+  }
+  await controls.getByRole('button', { name: 'Last 7 days', exact: true }).click()
+  await expect(agent.locator('.trend-range span')).toHaveText([offset(-6), today])
+  await controls.getByRole('textbox', { name: 'Station', exact: true }).fill('rdu')
+  const stationReport = agent.waitForResponse(response => {
+    const url = new URL(response.url())
+    return url.pathname.endsWith('/reports/center') && url.searchParams.get('station') === 'RDU'
+  })
+  await controls.getByRole('button', { name: 'Build report', exact: true }).click()
+  const filtered = await stationReport
+  expect((await filtered.json()).filters.date_from).toBe(offset(-6))
+  await expect(agent.locator('.trend-range span')).toHaveText([offset(-6), today])
+  await expect(stations).toHaveAttribute('aria-pressed', 'true')
+  expect(await mountedControls.evaluate(element => element.isConnected)).toBe(true)
+  expect(reportRequests).toBe(6)
+
   await booking(agent)
   const tickets = agent.locator('.booking-ticket-panel')
   const history = agent.locator('.booking-ticket-history')
