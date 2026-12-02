@@ -82,7 +82,7 @@ try {
   }
   await expect(page.locator('.folder-breadcrumbs')).toContainText('Search')
   await expect(page.locator('.folder-breadcrumbs')).toContainText(CW)
-  await expect(page.locator('.supplier-folder')).toContainText('1 stale month(s)')
+  await expect(page.locator('.supplier-folder')).not.toContainText('stale month(s)')
   await expect(page.getByRole('button', { name: 'Edit supplier', exact: true })).toHaveCount(0)
   const before = requests.length
   await command('folder_update')

@@ -32,7 +32,7 @@ async function openSummary(username) {
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await page.getByRole('link', { name: 'Summary', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Needs update', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'All bookings', exact: true })).toBeVisible()
   return { context, page }
 }
 
@@ -56,7 +56,7 @@ function savedViews(page) {
 const scopedFilters = {
   station_code: 'RDU',
   period: '2026-09',
-  stale: 'true',
+  is_done: 'false',
   sort: 'updated_at_asc',
   page: null,
   q: null,
@@ -65,13 +65,14 @@ const scopedFilters = {
 try {
   const first = await openSummary('agent')
   const { page } = first
-  const needsUpdate = page.getByRole('button', { name: 'Needs update', exact: true })
   const allBookings = page.getByRole('button', { name: 'All bookings', exact: true })
-  await needsUpdate.click()
-  await searchParams(page, { stale: 'true', sort: 'updated_at_asc' })
-  await expect(bookingRows(page)).toHaveText([older, newer])
+  await expect(page.getByRole('button', { name: 'Needs update', exact: true })).toHaveCount(0)
+  await page.goto(`${base}/summary?stale=true&sort=updated_at_asc`)
+  await expect(bookingRows(page).first()).toHaveText(older)
+  await expect(bookingRows(page).nth(1)).toHaveText(newer)
+  await expect(bookingRows(page).filter({ hasText: undeclared })).toBeVisible()
   await page.getByLabel('Sort by last update', { exact: true }).selectOption({ label: 'Newest first' })
-  await expect(bookingRows(page)).toHaveText([newer, older])
+  await expect(bookingRows(page).last()).toHaveText(older)
 
   await page.getByRole('button', { name: 'Open · last updated by me', exact: true }).click()
   await searchParams(page, { agent_id: '3', is_done: 'false', stale: null })
@@ -99,7 +100,10 @@ try {
   await searchParams(page, { station_code: 'RDU' })
   await page.getByLabel('Period', { exact: true }).fill('2026-09')
   await searchParams(page, { period: '2026-09' })
-  await needsUpdate.click()
+  await allBookings.click()
+  await page.getByLabel('Completion', { exact: true }).selectOption('false')
+  await searchParams(page, { is_done: 'false' })
+  await page.getByLabel('Sort by last update', { exact: true }).selectOption('updated_at_asc')
   await searchParams(page, scopedFilters)
   await expect(bookingRows(page)).toHaveText([older, newer])
 

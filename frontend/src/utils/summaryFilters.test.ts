@@ -18,7 +18,6 @@ it('round-trips all filters and normalizes full/partial booking searches', () =>
     period: '2026-09',
     agent_id: '3',
     status_code: 'BUNDLE',
-    stale: 'true',
     is_done: 'false',
     supplier: 'Example',
     date_from: '2026-11-01',
@@ -35,7 +34,6 @@ it('round-trips all filters and normalizes full/partial booking searches', () =>
     page: 2,
     size: 20,
     is_done: false,
-    stale: true,
   })
   expect(summaryParams({ ...emptyFilters(), q: 'CW 2154654-2609' }, 1, 'UTC')).toMatchObject({
     cw_number: 'CW2154654',
