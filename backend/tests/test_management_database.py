@@ -305,6 +305,7 @@ async def test_report_scope_filters_exports_and_formula_protection(rig):
     assert wb["Executive summary"]["B8"].data_type == "n"
     assert sheet["I2"].data_type == "n"
     assert sheet["A1"].fill.fgColor.rgb.endswith("172F49")
+    assert sheet.oddFooter.center.font == sheet.oddFooter.right.font == "Arial"
     assert all(
         cell.font.name == "Arial"
         for worksheet in wb

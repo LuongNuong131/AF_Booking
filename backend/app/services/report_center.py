@@ -499,7 +499,9 @@ class ReportCenterService:
             sheet.page_setup.fitToWidth = 1
             sheet.page_setup.fitToHeight = 0
             sheet.oddFooter.center.text = "AF Booking · &A · Page &P of &N"
+            sheet.oddFooter.center.font = EXCEL_FONT
             sheet.oddFooter.right.text = report.generated_at.strftime("%d %b %Y")
+            sheet.oddFooter.right.font = EXCEL_FONT
             sheet.sheet_properties.outlinePr.summaryRight = False
         overview.column_dimensions["A"].width = 34
         overview.column_dimensions["B"].width = 30
