@@ -714,6 +714,7 @@ class BookingReads:
                             Booking.id,
                             func.count(BookingTask.id).label("pending"),
                             func.max(BookingWatcher.user_id).label("watcher"),
+                            func.max(FolderFollower.user_id).label("folder_follower"),
                         )
                         .outerjoin(
                             BookingTask,
@@ -730,6 +731,13 @@ class BookingReads:
                                 BookingWatcher.user_id == user_id,
                             ),
                         )
+                        .outerjoin(
+                            FolderFollower,
+                            and_(
+                                FolderFollower.group_id == Booking.group_id,
+                                FolderFollower.user_id == user_id,
+                            ),
+                        )
                         .where(Booking.id.in_(ids))
                         .group_by(Booking.id)
                     )
@@ -737,25 +745,14 @@ class BookingReads:
                 if ids
                 else []
             )
-            followed_groups = (
-                set(
-                    await session.scalars(
-                        select(FolderFollower.group_id).where(
-                            FolderFollower.user_id == user_id,
-                            FolderFollower.group_id.in_({row.group_id for row in rows}),
-                        )
-                    )
-                )
-                if rows
-                else set()
-            )
-            counts = {r.id: r.pending for r in private_rows}
-            watched = {r.id for r in private_rows if r.watcher is not None}
+            private_by_booking = {r.id: r for r in private_rows}
         items = []
         for row in rows:
             item = snapshot_from_row(row, self.settings, previews.get(row.id))
-            item.my_pending_tasks = counts.get(row.id, 0)
-            item.my_watching = row.id in watched
-            item.my_folder_following = row.group_id in followed_groups
+            private = private_by_booking.get(row.id)
+            if private is not None:
+                item.my_pending_tasks = private.pending
+                item.my_watching = private.watcher is not None
+                item.my_folder_following = private.folder_follower is not None
             items.append(item)
         return Page(items=items, total=total, page=page, size=size)
