@@ -1,0 +1,46 @@
+---
+config:
+  theme: base
+  look: classic
+  fontFamily: 'Arial, sans-serif'
+  markdownAutoWrap: false
+  htmlLabels: false
+  themeVariables:
+    fontFamily: 'Arial, sans-serif'
+    fontSize: 17px
+    lineColor: '#64758C'
+    textColor: '#17283F'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: basis
+    nodeSpacing: 32
+    rankSpacing: 28
+    padding: 12
+    wrappingWidth: 300
+    useMaxWidth: false
+---
+flowchart TB
+    accTitle: Activity diagram for updating a booking
+    accDescr: An agent prepares an update for a monthly booking. Invalid input or a newer version sends the agent back to the draft. An accepted update commits the note and booking state before publishing the change.
+
+    Start(["Start"]) --> Find["Find monthly booking<br/>Smart search or Summary"]
+    Find --> Draft["Review Activity<br/>Prepare status, note and any invoice details"]
+    Draft -->|Save update| Check{"Update accepted?"}
+    Check -->|Invalid input| Fix["Correct the invalid fields"]
+    Check -->|Version conflict| Review["Review the latest note<br/>and reconcile the draft"]
+    Check -->|Accepted| Commit["Commit note and booking state<br/>in one transaction"]
+    Fix -.-> Draft
+    Review -.-> Draft
+    Commit --> Publish["Refresh Activity and Summary<br/>Notify relevant teammates"]
+    Publish --> End(["End"])
+
+    classDef terminal fill:#173456,stroke:#173456,color:#FFFFFF,stroke-width:2px;
+    classDef activity fill:#EFF5FF,stroke:#5581C0,color:#17283F,stroke-width:1.5px;
+    classDef decision fill:#FFF3DE,stroke:#AB6B14,color:#4E330C,stroke-width:1.5px;
+    classDef revision fill:#FFF8ED,stroke:#BF873F,color:#4E330C,stroke-width:1.5px;
+    classDef committed fill:#EBF8F2,stroke:#327D60,color:#154633,stroke-width:1.5px;
+    class Start,End terminal;
+    class Find,Draft activity;
+    class Check decision;
+    class Fix,Review revision;
+    class Commit,Publish committed;

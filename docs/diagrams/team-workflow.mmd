@@ -1,0 +1,44 @@
+---
+config:
+  theme: base
+  look: classic
+  fontFamily: 'Arial, sans-serif'
+  markdownAutoWrap: false
+  htmlLabels: false
+  themeVariables:
+    fontFamily: 'Arial, sans-serif'
+    fontSize: 17px
+    lineColor: '#64758C'
+    textColor: '#17283F'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: basis
+    nodeSpacing: 28
+    rankSpacing: 26
+    padding: 12
+    wrappingWidth: 300
+    useMaxWidth: false
+---
+flowchart TB
+    accTitle: AF Booking team workflow
+    accDescr: Agents find or add bookings and record updates. They can assign work or send a ticket to QC. The team uses Summary and follows operational work. QC and Admin use team reports, and Admin oversees access and audit history.
+
+    Find["Agent<br/>Find or add monthly booking"] --> Record["Agent<br/>Record the booking update"]
+    Record -->|Teammate handover| Assign["Agent<br/>Assign work in the booking note"]
+    Record -->|QC support| Ticket["Agent<br/>Create a QC ticket"]
+    Record -->|Routine follow-up| Queue["Team<br/>Use Summary queues<br/>Follow bookings or folders"]
+    Assign --> Assignee["Assignee<br/>Update booking or resolve assignment"]
+    Ticket --> Handle["QC or Admin<br/>Handle ticket and record result"]
+    Assignee --> Queue
+    Handle --> Queue
+    Queue --> Reports["QC or Admin<br/>Review team reports and export Excel"]
+    Queue --> Audit["Admin<br/>Review audit and manage access"]
+
+    classDef agent fill:#EFF5FF,stroke:#5581C0,color:#17283F,stroke-width:1.5px;
+    classDef team fill:#EBF8F2,stroke:#327D60,color:#154633,stroke-width:1.5px;
+    classDef qc fill:#F1ECFF,stroke:#8065B6,color:#3F2A65,stroke-width:1.5px;
+    classDef admin fill:#FFF3DE,stroke:#AB6B14,color:#4E330C,stroke-width:1.5px;
+    class Find,Record,Assign,Ticket agent;
+    class Assignee,Queue team;
+    class Handle,Reports qc;
+    class Audit admin;

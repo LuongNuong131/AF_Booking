@@ -17,6 +17,7 @@
 
 <p align="center">
   <a href="#product-surface">Product surface</a> ·
+  <a href="#activity-diagram-and-workflow">Workflows</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#local-development">Run locally</a> ·
   <a href="#documentation">Documentation</a>
@@ -57,6 +58,26 @@ The result is a calm internal console for Agent, QC and Admin teams — optimize
 <p align="center">
   <img src="./docs/images/workspace-preview.png" alt="AF Booking booking workspace" width="88%" />
 </p>
+
+## Activity diagram and workflow
+
+### Activity diagram for updating a booking
+
+An agent opens a monthly booking, prepares an update and saves it. If someone else saved a newer version, the agent reviews that update before saving the draft again.
+
+![Activity diagram showing booking lookup, preparation, validation, conflict review, commit and notifications](./docs/diagrams/booking-activity.svg)
+
+[Download SVG](./docs/diagrams/booking-activity.svg) · [Mermaid source](./docs/diagrams/booking-activity.mmd)
+
+### Team workflow for Agent, QC and Admin
+
+Agents can assign a teammate or create a QC ticket when a booking needs follow-up. The team uses Summary and follows bookings or folders to keep track of updates. QC and Admin review team reports, and Admin manages access and audit history.
+
+![Team workflow showing booking updates, teammate assignments, QC tickets, Summary follow-up, team reporting and Admin oversight](./docs/diagrams/team-workflow.svg)
+
+[Download SVG](./docs/diagrams/team-workflow.svg) · [Mermaid source](./docs/diagrams/team-workflow.mmd)
+
+For a demo, open a booking from **Needs update** in Summary, save a note and create a QC ticket. Sign in as QC to open the ticket and record its result.
 
 ## Architecture
 
