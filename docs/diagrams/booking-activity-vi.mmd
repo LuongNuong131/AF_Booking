@@ -1,0 +1,46 @@
+---
+config:
+  theme: base
+  look: classic
+  fontFamily: 'Arial, sans-serif'
+  markdownAutoWrap: false
+  htmlLabels: false
+  themeVariables:
+    fontFamily: 'Arial, sans-serif'
+    fontSize: 17px
+    lineColor: '#64758C'
+    textColor: '#17283F'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: basis
+    nodeSpacing: 32
+    rankSpacing: 28
+    padding: 12
+    wrappingWidth: 300
+    useMaxWidth: false
+---
+flowchart TB
+    accTitle: Sơ đồ hoạt động cập nhật booking
+    accDescr: Agent tìm booking theo tháng và chuẩn bị cập nhật. Khi dữ liệu nhập có lỗi hoặc có phiên bản mới hơn, agent quay lại chỉnh bản nháp. Cập nhật hợp lệ được lưu cùng trạng thái booking rồi gửi thông báo cho người liên quan.
+
+    Start(["Bắt đầu"]) --> Find["Tìm booking theo tháng<br/>Tra cứu nhanh hoặc Tổng hợp"]
+    Find --> Draft["Xem mục Hoạt động<br/>Nhập trạng thái, ghi chú và hóa đơn nếu có"]
+    Draft -->|Lưu cập nhật| Check{"Cập nhật hợp lệ?"}
+    Check -->|Dữ liệu nhập có lỗi| Fix["Sửa thông tin có lỗi"]
+    Check -->|Xung đột phiên bản| Review["Xem ghi chú mới nhất<br/>và rà soát bản nháp"]
+    Check -->|Hợp lệ| Commit["Lưu ghi chú và trạng thái booking<br/>trong cùng một giao dịch"]
+    Fix -.-> Draft
+    Review -.-> Draft
+    Commit --> Publish["Cập nhật Hoạt động và Tổng hợp<br/>Thông báo cho người liên quan"]
+    Publish --> End(["Kết thúc"])
+
+    classDef terminal fill:#173456,stroke:#173456,color:#FFFFFF,stroke-width:2px;
+    classDef activity fill:#EFF5FF,stroke:#5581C0,color:#17283F,stroke-width:1.5px;
+    classDef decision fill:#FFF3DE,stroke:#AB6B14,color:#4E330C,stroke-width:1.5px;
+    classDef revision fill:#FFF8ED,stroke:#BF873F,color:#4E330C,stroke-width:1.5px;
+    classDef committed fill:#EBF8F2,stroke:#327D60,color:#154633,stroke-width:1.5px;
+    class Start,End terminal;
+    class Find,Draft activity;
+    class Check decision;
+    class Fix,Review revision;
+    class Commit,Publish committed;

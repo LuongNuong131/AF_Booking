@@ -145,7 +145,7 @@ it('keeps the Summary search focused while its URL is replaced', async () => {
   useAuthStore().token = 'test-session'
   router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/', component: WorkspaceLayout, children: [{ path: 'summary', name: 'summary', component: SummaryView }] }],
+    routes: [{ path: '/', component: WorkspaceLayout, children: [{ path: 'summary', name: 'summary', component: SummaryView, meta: { keepViewOnQueryChange: true } }] }],
   })
   await router.push('/summary')
   wrapper = mount(App, {

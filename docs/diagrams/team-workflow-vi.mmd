@@ -1,0 +1,44 @@
+---
+config:
+  theme: base
+  look: classic
+  fontFamily: 'Arial, sans-serif'
+  markdownAutoWrap: false
+  htmlLabels: false
+  themeVariables:
+    fontFamily: 'Arial, sans-serif'
+    fontSize: 17px
+    lineColor: '#64758C'
+    textColor: '#17283F'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: basis
+    nodeSpacing: 28
+    rankSpacing: 26
+    padding: 12
+    wrappingWidth: 300
+    useMaxWidth: false
+---
+flowchart TB
+    accTitle: Luồng công việc nhóm AF Booking
+    accDescr: Agent tìm hoặc tạo booking và ghi cập nhật. Khi cần, agent giao việc cho đồng đội hoặc gửi ticket cho QC. Cả nhóm dùng trang Tổng hợp và theo dõi booking. QC và Admin xem báo cáo nhóm. Admin quản lý quyền truy cập và xem nhật ký kiểm toán.
+
+    Find["Agent<br/>Tìm hoặc tạo booking theo tháng"] --> Record["Agent<br/>Ghi cập nhật cho booking"]
+    Record -->|Bàn giao đồng đội| Assign["Agent<br/>Giao việc trong ghi chú booking"]
+    Record -->|Cần QC hỗ trợ| Ticket["Agent<br/>Gửi ticket cho QC"]
+    Record -->|Theo dõi tiến độ| Queue["Cả nhóm<br/>Dùng bộ lọc Tổng hợp<br/>Theo dõi booking hoặc folder"]
+    Assign --> Assignee["Người được giao<br/>Cập nhật booking hoặc xử lý việc được giao"]
+    Ticket --> Handle["QC hoặc Admin<br/>Xử lý ticket và ghi kết quả"]
+    Assignee --> Queue
+    Handle --> Queue
+    Queue --> Reports["QC hoặc Admin<br/>Xem báo cáo nhóm và xuất Excel"]
+    Queue --> Audit["Admin<br/>Xem nhật ký và quản lý quyền"]
+
+    classDef agent fill:#EFF5FF,stroke:#5581C0,color:#17283F,stroke-width:1.5px;
+    classDef team fill:#EBF8F2,stroke:#327D60,color:#154633,stroke-width:1.5px;
+    classDef qc fill:#F1ECFF,stroke:#8065B6,color:#3F2A65,stroke-width:1.5px;
+    classDef admin fill:#FFF3DE,stroke:#AB6B14,color:#4E330C,stroke-width:1.5px;
+    class Find,Record,Assign,Ticket agent;
+    class Assignee,Queue team;
+    class Handle,Reports qc;
+    class Audit admin;

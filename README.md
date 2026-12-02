@@ -69,6 +69,15 @@ An agent opens a monthly booking, prepares an update and saves it. If someone el
 
 [Download SVG](./docs/diagrams/booking-activity.svg) · [Mermaid source](./docs/diagrams/booking-activity.mmd)
 
+<details>
+<summary>Bản tiếng Việt</summary>
+
+![Sơ đồ hoạt động từ tìm booking, chuẩn bị cập nhật, xử lý xung đột đến lưu và gửi thông báo](./docs/diagrams/booking-activity-vi.svg)
+
+[Tải SVG](./docs/diagrams/booking-activity-vi.svg) · [Mã nguồn Mermaid](./docs/diagrams/booking-activity-vi.mmd)
+
+</details>
+
 ### Team workflow for Agent, QC and Admin
 
 Agents can assign a teammate or create a QC ticket when a booking needs follow-up. The team uses Summary and follows bookings or folders to keep track of updates. QC and Admin review team reports, and Admin manages access and audit history.
@@ -77,7 +86,18 @@ Agents can assign a teammate or create a QC ticket when a booking needs follow-u
 
 [Download SVG](./docs/diagrams/team-workflow.svg) · [Mermaid source](./docs/diagrams/team-workflow.mmd)
 
+<details>
+<summary>Bản tiếng Việt</summary>
+
+![Luồng công việc của Agent, QC và Admin từ cập nhật booking, bàn giao, xử lý ticket đến theo dõi và báo cáo](./docs/diagrams/team-workflow-vi.svg)
+
+[Tải SVG](./docs/diagrams/team-workflow-vi.svg) · [Mã nguồn Mermaid](./docs/diagrams/team-workflow-vi.mmd)
+
+</details>
+
 For a demo, open a booking from **Needs update** in Summary, save a note and create a QC ticket. Sign in as QC to open the ticket and record its result.
+
+[Tiêu chí đánh giá AF Booking khi triển khai cho đội vận hành](./docs/management-review-vi.md)
 
 ## Architecture
 
