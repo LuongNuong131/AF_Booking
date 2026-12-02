@@ -6,6 +6,7 @@ import SummaryBookings from './SummaryBookings.vue'
 import SummaryFolders from './SummaryFolders.vue'
 import CreateBookingDialog from '../components/CreateBookingDialog.vue'
 import BaseIcon from '../components/BaseIcon.vue'
+import { readSummaryQuery, summaryQuery } from '../utils/summaryFilters'
 const route = useRoute(),
   router = useRouter(),
   { t } = useI18n()
@@ -16,10 +17,9 @@ function openCreated(key: string) {
   void router.push({ name: 'booking', params: { key } })
 }
 function change(value: 'bookings' | 'folders') {
-  const query = { ...route.query }
-  delete query.page
+  if (value === mode.value) return
+  const query = summaryQuery(readSummaryQuery(route.query).filters, 1)
   if (value === 'folders') query.view = 'folders'
-  else delete query.view
   void router.push({ name: 'summary', query })
 }
 </script>

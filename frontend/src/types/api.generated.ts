@@ -255,6 +255,12 @@ export type ResetPassword = { "temporary_password": string }
 
 export type ResolutionStatus = "exact" | "resolved_from_partial" | "needs_station" | "ambiguous" | "invalid"
 
+export type SavedBookingQuery = { "q"?: string | null; "supplier"?: string | null; "invoice"?: string | null; "invoice_state"?: InvoiceState | null; "status_code"?: string | null; "agent_id"?: string | null; "station_code"?: string | null; "supplier_type"?: SupplierType | null; "period"?: string | null; "date_from"?: string | null; "date_to"?: string | null; "is_done"?: "true" | "false" | null; "stale"?: "true" | "false" | null; "sort"?: "updated_at_desc" | "updated_at_asc" | null }
+
+export type SavedBookingView = { "name": string; "query": SavedBookingQuery; "id": string }
+
+export type SavedBookingViewInput = { "name": string; "query": SavedBookingQuery }
+
 export type SearchBooking = { "query": string; "kind": "booking"; "booking_key": string; "display_key": string; "exists": boolean; "group": GroupInfo | null }
 
 export type SearchFolder = { "folder": FolderCard; "months": Array<MonthRow>; "query": string; "kind": "folder" }

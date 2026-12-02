@@ -34,6 +34,7 @@ try {
   // Every booking row has its own classification action.
   await navigate(page, '/summary')
   await page.locator('.summary-search input').fill(key)
+  await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe(key)
   const row = page.locator('tr[data-nav-key]').filter({ hasText: `CW ${number}-LAX-2611` })
   await expect(row).toBeVisible()
   await row.locator('.classification-trigger').click()

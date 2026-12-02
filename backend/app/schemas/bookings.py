@@ -1,8 +1,10 @@
 """Concrete Prompt 4 response envelopes; shared wire objects remain in contracts."""
 
-from typing import Literal
+from datetime import date
+from typing import Annotated, Literal, Self
+from uuid import UUID
 
-from pydantic import Field
+from pydantic import Field, StringConstraints, field_validator, model_validator
 
 from app.schemas.contracts import (
     AgentSummary,
@@ -11,6 +13,7 @@ from app.schemas.contracts import (
     ContractModel,
     CursorPage,
     Invoice,
+    InvoiceState,
     KeyResolution,
     Note,
     NotificationType,
@@ -19,6 +22,7 @@ from app.schemas.contracts import (
     Task,
     UtcTimestamp,
 )
+from app.utils.booking_key import PartialKey, parse
 
 
 class GroupInfo(ContractModel):
@@ -121,3 +125,69 @@ class BookingClassification(ContractModel):
 
 
 BOOKING_MODELS += (BookingClassification,)
+
+
+FilterText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+ShortFilterText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)
+]
+ViewName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+BookingDate = Annotated[str, Field(pattern=r"^20[0-9]{2}-[0-9]{2}-[0-9]{2}$")]
+
+
+class SavedBookingQuery(ContractModel):
+    q: FilterText | None = None
+    supplier: FilterText | None = None
+    invoice: ShortFilterText | None = None
+    invoice_state: InvoiceState | None = None
+    status_code: ShortFilterText | None = None
+    agent_id: str | None = Field(None, pattern=r"^[1-9][0-9]{0,15}$")
+    station_code: str | None = Field(None, pattern=r"^[A-Z]{3}$")
+    supplier_type: SupplierType | None = None
+    period: str | None = Field(None, pattern=r"^20[0-9]{2}-(0[1-9]|1[0-2])$")
+    date_from: BookingDate | None = None
+    date_to: BookingDate | None = None
+    is_done: Literal["true", "false"] | None = None
+    stale: Literal["true", "false"] | None = None
+    sort: Literal["updated_at_desc", "updated_at_asc"] | None = None
+
+    @field_validator("invoice", mode="before")
+    @classmethod
+    def normalize_invoice(cls, value):
+        return value.upper() if isinstance(value, str) else value
+
+    @field_validator("agent_id")
+    @classmethod
+    def safe_agent_id(cls, value: str | None) -> str | None:
+        if value is not None and int(value) > 2**53 - 1:
+            raise ValueError("Use a valid agent ID.")
+        return value
+
+    @field_validator("date_from", "date_to")
+    @classmethod
+    def calendar_date(cls, value: str | None) -> str | None:
+        if value is not None:
+            date.fromisoformat(value)
+        return value
+
+    @model_validator(mode="after")
+    def consistent_filters(self) -> Self:
+        if self.date_from and self.date_to and self.date_from > self.date_to:
+            raise ValueError("The start date must be on or before the end date.")
+        if self.q and self.period:
+            key = parse(self.q)
+            if isinstance(key, PartialKey) and key.period != self.period[2:].replace("-", ""):
+                raise ValueError("The search booking month must match the month filter.")
+        return self
+
+
+class SavedBookingViewInput(ContractModel):
+    name: ViewName
+    query: SavedBookingQuery
+
+
+class SavedBookingView(SavedBookingViewInput):
+    id: UUID
+
+
+BOOKING_MODELS += (SavedBookingQuery, SavedBookingViewInput, SavedBookingView)

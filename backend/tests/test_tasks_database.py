@@ -17,6 +17,7 @@ password_pair = support.password_pair
 rig = support.rig
 live = realtime.live
 KEY = support.KEY
+BOOKING_VIEWS = "/api/v1/profile/booking-views"
 pytestmark = pytest.mark.skipif(
     not os.environ.get("SCHEMA_TEST_DATABASE_URL"), reason="No isolated task database"
 )
@@ -36,6 +37,103 @@ async def create(rig, body=None, user="agent"):
     return await rig.client.post(
         f"/api/v1/bookings/{KEY}/tasks", headers=rig.headers[user], json=body or payload()
     )
+
+
+async def test_saved_booking_views_survive_profile_writes_and_new_sessions(rig, password_pair):
+    assert (await rig.client.get(BOOKING_VIEWS)).status_code == 401
+    assert (await rig.get("/profile/booking-views")).json() == []
+    first_id, second_id = str(uuid4()), str(uuid4())
+    first_query = {
+        "supplier_type": "unclassified",
+        "station_code": "RDU",
+        "period": "2026-11",
+        "invoice_state": "unknown",
+        "is_done": "true",
+        "sort": "updated_at_asc",
+    }
+
+    async def save(identifier, name, query):
+        return await rig.client.put(
+            f"{BOOKING_VIEWS}/{identifier}",
+            headers=rig.headers["agent"],
+            json={"name": name, "query": query},
+        )
+
+    responses = await asyncio.gather(
+        save(first_id, "  Chưa khai báo hóa đơn  ", first_query),
+        save(second_id, "Stale", {"stale": "true"}),
+        rig.client.patch(
+            "/api/v1/profile",
+            headers=rig.headers["agent"],
+            json={"settings": {"timezone": "America/Toronto", "task_sound": True}},
+        ),
+    )
+    assert all(response.status_code == 200 for response in responses)
+    existing = (await rig.get("/profile/booking-views")).json()
+    assert {view["id"]: view for view in existing} == {
+        first_id: {"id": first_id, "name": "Chưa khai báo hóa đơn", "query": first_query},
+        second_id: {"id": second_id, "name": "Stale", "query": {"stale": "true"}},
+    }
+    assert (await save(first_id, "Chưa khai báo hóa đơn", first_query)).json() == existing
+    assert (await rig.get("/profile/booking-views", user="other")).json() == []
+    assert (
+        await rig.client.delete(f"{BOOKING_VIEWS}/{first_id}", headers=rig.headers["other"])
+    ).json() == []
+
+    login = await rig.client.post(
+        "/api/v1/auth/login", json={"username": "agent", "password": password_pair[0]}
+    )
+    assert login.status_code == 200
+    preferences = login.json()["user"]["settings"]
+    assert preferences["timezone"] == "America/Toronto" and preferences["task_sound"] is True
+    assert (await rig.get("/profile/booking-views")).status_code == 401
+    new_headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    assert (await rig.client.get(BOOKING_VIEWS, headers=new_headers)).json() == existing
+    path = f"{BOOKING_VIEWS}/{first_id}"
+    remaining = [view for view in existing if view["id"] != first_id]
+    assert (await rig.client.delete(path, headers=new_headers)).json() == remaining
+    assert (await rig.client.delete(path, headers=new_headers)).json() == remaining
+
+
+async def test_saved_booking_views_validate_filters_and_cap_concurrent_creates(rig):
+    async def save(identifier, query, name="My queue"):
+        return await rig.client.put(
+            f"{BOOKING_VIEWS}/{identifier}",
+            headers=rig.headers["agent"],
+            json={"name": name, "query": query},
+        )
+
+    identifier = str(uuid4())
+    for invalid in (
+        {"page": "3"},
+        {"view": "folders"},
+        {"period": "2611"},
+        {"q": "CW2154654-2611", "period": "2026-10"},
+        {"date_to": "2026-11-31"},
+        {"date_from": "2026-11-20", "date_to": "2026-11-19"},
+        {"agent_id": "9999999999999999"},
+        {"sort": "status"},
+        {"stale": True},
+        {"invoice": "ß" * 21},
+    ):
+        assert (await save(identifier, invalid)).status_code == 422
+    assert (await save(identifier, {}, name="  ")).status_code == 422
+    assert (await save(identifier, {}, name="a" * 61)).status_code == 422
+    assert (await save("invalid-uuid", {})).status_code == 422
+    assert (await save(identifier, {})).status_code == 200
+    for _ in range(8):
+        assert (await save(str(uuid4()), {})).status_code == 200
+    results = await asyncio.gather(*[save(str(uuid4()), {}) for _ in range(2)])
+    assert sorted(result.status_code for result in results) == [200, 422]
+    denied = next(result for result in results if result.status_code == 422).json()
+    assert denied["details"] == {"reason": "booking_view_limit_reached", "limit": 10}
+    updated = await save(identifier, {"invoice": "  ab123  "}, name="Renamed queue")
+    assert updated.status_code == 200 and len(updated.json()) == 10
+    assert updated.json()[0] == {
+        "id": identifier,
+        "name": "Renamed queue",
+        "query": {"invoice": "AB123"},
+    }
 
 
 async def test_create_replay_ownership_limit_and_public_settings(rig):

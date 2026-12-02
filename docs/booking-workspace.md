@@ -88,7 +88,7 @@ from the hydrated API snapshot rather than assuming a status-specific threshold.
 
 ## Summary and detail
 
-- Summary uses `/bookings`, 20 rows per page, `updated_at_desc`, with stable row keys.
+- Summary uses `/bookings` with 20 rows per page, a configurable update order and stable row keys.
   The table scrolls horizontally on small displays; the page remains within the
   viewport. No large dataset is downloaded for local pagination.
 - Search debounces 300 ms and cancels the previous request immediately. A full key is
@@ -97,13 +97,22 @@ from the hydrated API snapshot rather than assuming a status-specific threshold.
 - Status, Agent, Station, Type, Period, Supplier, date range, completion and stale
   filters persist in the URL. The Agent directory search uses the small authenticated
   `/users/lookup` API. Existing/inactive agents visible in the page remain selectable.
+- Quick views retain the selected station and booking period. **Needs update**
+  shows stale bookings oldest first using their configured status thresholds.
+  **Open · last updated by me** scopes the list to the signed-in agent's latest
+  updates. **Done · invoice undeclared** shows completed bookings whose invoice
+  state is still unknown. An explicit no-invoice declaration resolves that item.
+- Save up to ten named views per account. Each stores the applied filters and
+  update order and reopens results from page one. Saved views are available after
+  signing in on another device. To share a view's filters, use the current Summary
+  URL. Opening a shared URL uses the receiving account's access.
 - Dates and **Today** use `users.settings.timezone`, including daylight-saving day
   boundaries, before conversion to UTC query timestamps. Reversed date ranges and
   a partial-key/month conflict require correction before another API request.
 - Clicking a row opens its canonical `/summary/:key` with a validated Summary return
   path. **Back to Summary** restores the same filters/page. Detail supports the same
   note form and Activity; direct links fall back to unfiltered Summary on return.
-- Realtime updates/hydrates only visible rows and reorders those rows by timestamp.
+- Realtime updates/hydrates only visible rows and preserves the selected update order.
   A row that no longer matches known filters is removed, with a refresh option to
   fill the page. Page boundaries and the full result total refresh on explicit read;
   the browser never fetches the entire page for every event.

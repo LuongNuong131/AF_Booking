@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, onScopeDispose, reactive, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, onMounted, onScopeDispose, reactive, ref, useId, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { useDebounceFn } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { api } from '../api/client'
@@ -16,6 +16,7 @@ import {
   summaryQuery,
   summaryValidation,
   zonedToday,
+  type SummaryFilters,
 } from '../utils/summaryFilters'
 import { timeouts } from '../config/timeouts'
 import type { AgentSummary, BookingItem } from '../types/api.generated'
@@ -24,25 +25,56 @@ import PageControls from '../components/PageControls.vue'
 import RequestStatus from '../components/RequestStatus.vue'
 import BaseIcon from '../components/BaseIcon.vue'
 import StationField from '../components/StationField.vue'
+import SummarySavedViews from '../components/SummarySavedViews.vue'
 const { t } = useI18n(),
   route = useRoute(),
   router = useRouter(),
   auth = useAuthStore(),
   store = useBookingsStore()
-const initial = readSummaryQuery(route.query),
-  filters = reactive(initial.filters),
-  page = ref(initial.page)
-const activeFilterCount = computed(() => Object.entries(filters).filter(([key, value]) => key !== 'q' && value !== '').length)
-const filtersExpanded = ref(activeFilterCount.value > 0)
+const applied = computed(() => readSummaryQuery(route.query))
+const filters = reactive({ ...applied.value.filters })
+const page = computed(() => applied.value.page)
+const appliedQuery = computed(() => summaryQuery(applied.value.filters, 1))
+const queryKey = computed(() => JSON.stringify(summaryQuery(applied.value.filters, page.value)))
+const validation = computed(() => summaryValidation(filters))
+const draftValid = computed(() => !validation.value && (!filters.station_code || /^[A-Z]{3}$/.test(filters.station_code)))
+const draft = computed(() => readSummaryQuery(summaryQuery(filters, 1)).filters)
+const dirty = computed(() => JSON.stringify(summaryQuery(draft.value, 1)) !== JSON.stringify(appliedQuery.value))
+const quickViews = [
+  { name: 'all', icon: 'grid' },
+  { name: 'stale', icon: 'clock' },
+  { name: 'mine', icon: 'user' },
+  { name: 'missingInvoice', icon: 'check' },
+] as const
+type QuickView = (typeof quickViews)[number]['name']
+function preset(view: QuickView, scope: SummaryFilters): SummaryFilters {
+  const next = { ...emptyFilters(), station_code: scope.station_code, period: scope.period }
+  if (view === 'stale') {
+    next.stale = 'true'
+    next.sort = 'updated_at_asc'
+  } else if (view === 'mine' && auth.user) {
+    next.agent_id = String(auth.user.id)
+    next.is_done = 'false'
+  } else if (view === 'missingInvoice') {
+    next.is_done = 'true'
+    next.invoice_state = 'unknown'
+  }
+  return next
+}
+const activeView = computed(() => quickViews.find(({ name }) =>
+  (name !== 'mine' || auth.user) &&
+  JSON.stringify(summaryQuery(preset(name, applied.value.filters), 1)) === JSON.stringify(appliedQuery.value),
+)?.name)
+const activeFilterCount = computed(() => Object.entries(appliedQuery.value).filter(([key]) => key !== 'q' && key !== 'sort').length)
+const filtersExpanded = ref(!activeView.value && activeFilterCount.value > 0)
+const searchInput = ref<HTMLInputElement | null>(null)
+const sortField = useId()
 const rows = ref<BookingItem[]>([]),
   total = ref(0),
   refreshing = ref(false)
 let routeEpoch = 0,
   disposed = false
-const params = computed(() =>
-  summaryParams(readSummaryQuery(route.query).filters, page.value, auth.timezone),
-)
-const validation = computed(() => summaryValidation(filters))
+const params = computed(() => summaryParams(applied.value.filters, page.value, auth.timezone))
 const request = useRequest(
   (ctx, force: boolean = false) => store.list(ctx, '/bookings', params.value, force),
   { timeoutMs: timeouts.list, retry: true },
@@ -76,53 +108,112 @@ const agentOptions = computed(() => {
     })
   return [...entries.values()].sort((a, b) => a.full_name.localeCompare(b.full_name))
 })
+const chipLabels = {
+  q: 'bookingUi.searchBookings',
+  invoice_state: 'invoiceUi.filter',
+  invoice: 'invoice_label',
+  status_code: 'bookingUi.status',
+  agent_id: 'bookingUi.lastAgent',
+  station_code: 'bookingUi.station',
+  supplier_type: 'bookingUi.type',
+  period: 'bookingUi.period',
+  supplier: 'bookingUi.supplier',
+  date_from: 'bookingUi.dateFrom',
+  date_to: 'bookingUi.dateTo',
+  is_done: 'bookingUi.completion',
+  stale: 'bookingUi.stale',
+} satisfies Record<Exclude<keyof SummaryFilters, 'sort'>, string>
+type ChipField = keyof typeof chipLabels
+const invoiceLabels: Record<string, string> = {
+  has_invoice: 'invoiceUi.has', no_invoice: 'invoice_state_none', unknown: 'invoiceUi.notDeclared',
+}
+const chips = computed(() => {
+  const f = applied.value.filters
+  const values: Partial<Record<ChipField, string>> = {
+    status_code: store.statuses.find(({ code }) => code === f.status_code)?.label,
+    agent_id: agentOptions.value.find(({ id }) => String(id) === f.agent_id)?.full_name ?? t('bookingUi.agentId', { id: f.agent_id }),
+    invoice_state: invoiceLabels[f.invoice_state] ? t(invoiceLabels[f.invoice_state]!) : undefined,
+    supplier_type: f.supplier_type ? t(`supplier_types.${f.supplier_type}`) : undefined,
+    is_done: t(f.is_done === 'true' ? 'status_labels.done' : 'bookingUi.openBookings'),
+    stale: t(f.stale === 'true' ? 'bookingUi.staleOnly' : 'bookingUi.recentOnly'),
+  }
+  return (Object.keys(chipLabels) as ChipField[])
+    .filter((key) => f[key])
+    .map((key) => ({ key, text: `${t(chipLabels[key])} · ${values[key] ?? f[key]}` }))
+})
+function showingBookings() {
+  return route.name === 'summary' && route.query.view !== 'folders'
+}
+function syncDraft(next: SummaryFilters) {
+  const { q, supplier } = filters
+  Object.assign(filters, next)
+  // Keep the separator and caret when a paused search serializes a trimmed URL.
+  if (q.trim() === next.q) filters.q = q
+  if (supplier.trim() === next.supplier) filters.supplier = supplier
+}
 async function load(force: boolean = false) {
-  if (disposed) return
-  if (summaryValidation(readSummaryQuery(route.query).filters)) {
+  if (disposed || !showingBookings()) return
+  if (summaryValidation(applied.value.filters)) {
     request.cancel()
     return
   }
+  const key = queryKey.value
   const stamp = live.version()
   const result = await request.run(force)
-  if (!result || disposed) return
+  if (!result || disposed || !showingBookings() || key !== queryKey.value) return
   rows.value = result.items
   total.value = result.total
   live.replay(stamp)
   if (page.value > 1 && !rows.value.length && total.value <= (page.value - 1) * 20)
-    await router.replace({
-      name: 'summary',
-      query: summaryQuery(filters, Math.max(1, Math.ceil(total.value / 20))),
-    })
+    await updateQuery(applied.value.filters, Math.max(1, Math.ceil(total.value / 20)), true)
 }
-async function commitFilters() {
-  if (validation.value || (filters.station_code && !/^[A-Z]{3}$/.test(filters.station_code)))
+async function updateQuery(next: SummaryFilters, nextPage = 1, replace = false) {
+  routeEpoch++
+  const query = summaryQuery(next, nextPage)
+  if (JSON.stringify(query) === queryKey.value) {
+    syncDraft(next)
+    if (request.state.value === 'idle') void load()
     return
-  await router.replace({ name: 'summary', query: summaryQuery(filters, 1) })
+  }
+  request.cancel()
+  const target = { name: 'summary', query }
+  await (replace ? router.replace(target) : router.push(target))
 }
 const commitDebounced = useDebounceFn((ticket: number) => {
-  if (!disposed && ticket === routeEpoch) return commitFilters()
+  if (!disposed && showingBookings() && ticket === routeEpoch && draftValid.value)
+    return updateQuery(draft.value, dirty.value ? 1 : page.value, true)
 }, timeouts.searchDebounce)
 function changed() {
-  request.cancel()
+  if (dirty.value || !draftValid.value) request.cancel()
   routeEpoch++
   void commitDebounced(routeEpoch)
 }
-async function clearFilters() {
-  routeEpoch++
-  request.cancel()
-  Object.assign(filters, emptyFilters())
-  await commitFilters()
+function clearFilters() {
+  return updateQuery(emptyFilters())
 }
-async function today() {
+function chooseView(view: QuickView) {
+  return updateQuery(preset(view, draft.value))
+}
+function sortChanged() {
+  if (draftValid.value) return updateQuery(draft.value)
+}
+function applySavedView(query: Record<string, string>) {
+  const saved = readSummaryQuery(query).filters
+  if (!summaryValidation(saved)) return updateQuery(saved)
+}
+async function removeChip(key: ChipField, event: MouseEvent) {
+  const hasFocus = event.currentTarget === document.activeElement
+  await updateQuery({ ...applied.value.filters, [key]: '' })
+  if (hasFocus) searchInput.value?.focus()
+}
+function today() {
   const day = zonedToday(auth.timezone)
   filters.date_from = day
   filters.date_to = day
   changed()
 }
-async function changePage(value: number) {
-  routeEpoch++
-  request.cancel()
-  await router.push({ name: 'summary', query: summaryQuery(filters, value) })
+function changePage(value: number) {
+  if (!dirty.value && draftValid.value) return updateQuery(applied.value.filters, value)
 }
 const searchAgents = useDebounceFn(() => {
   if (!disposed) return agentRequest.run(agentQuery.value)
@@ -132,19 +223,26 @@ function findAgents() {
   void searchAgents()
 }
 function matchesDynamic(item: BookingItem) {
-  const f = readSummaryQuery(route.query).filters,
+  const f = applied.value.filters,
     p = params.value
   return (
     (!f.status_code || item.last_status?.code === f.status_code) &&
     (!f.agent_id || item.last_agent?.id === Number(f.agent_id)) &&
+    (!f.invoice_state || item.invoice_state === f.invoice_state) &&
+    (!f.supplier_type || item.supplier_type === f.supplier_type) &&
     (!f.is_done || item.is_done === (f.is_done === 'true')) &&
     (!f.stale || item.is_stale === (f.stale === 'true')) &&
     (!p.date_from || item.updated_at >= p.date_from) &&
     (!p.date_to || item.updated_at <= p.date_to)
   )
 }
+function sortRows() {
+  const direction = applied.value.filters.sort === 'updated_at_asc' ? 1 : -1
+  rows.value.sort((a, b) => direction * (Date.parse(a.updated_at) - Date.parse(b.updated_at)))
+}
 const live = useBookingRows(
   (event) => {
+    if (!showingBookings()) return false
     const index = rows.value.findIndex((row) => row.booking_key === event.booking_key)
     if (index < 0 || rows.value[index]!.version >= event.version) return false
     const patched = patchBooking(rows.value[index]!, event, store.statuses)
@@ -155,15 +253,16 @@ const live = useBookingRows(
       return false
     }
     rows.value[index] = patched
-    rows.value.sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+    sortRows()
     return true
   },
   (item) => {
+    if (!showingBookings()) return
     const index = rows.value.findIndex((row) => row.booking_key === item.booking_key)
     if (index < 0 || rows.value[index]!.version > item.version) return
     if (matchesDynamic(item)) {
       rows.value[index] = item
-      rows.value.sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+      sortRows()
     } else {
       rows.value = rows.value.filter((row) => row.booking_key !== item.booking_key)
       total.value = Math.max(0, total.value - 1)
@@ -172,12 +271,13 @@ const live = useBookingRows(
   },
 )
 watch(
-  () => route.query,
-  (query) => {
+  queryKey,
+  () => {
     routeEpoch++
-    const next = readSummaryQuery(query)
-    Object.assign(filters, next.filters)
-    page.value = next.page
+    if (!showingBookings()) return
+    syncDraft(applied.value.filters)
+    rows.value = []
+    total.value = 0
     refreshing.value = false
     void load()
   },
@@ -190,7 +290,7 @@ watch(
     total.value,
   ],
   () => {
-    if (!request.pending.value && !disposed && !validation.value)
+    if (request.state.value === 'success' && !disposed && showingBookings() && !summaryValidation(applied.value.filters))
       store.rememberList('/bookings', params.value, {
         items: rows.value,
         total: total.value,
@@ -201,6 +301,10 @@ watch(
   { flush: 'post' },
 )
 useViewRefresh(() => load(true))
+onBeforeRouteLeave(() => {
+  routeEpoch++
+  request.cancel()
+})
 onScopeDispose(() => {
   disposed = true
   routeEpoch++
@@ -226,16 +330,47 @@ function refreshPage() {
   <section class="summary-view">
     <slot :refresh="() => load(true)" />
     <section class="summary-controls" :aria-label="t('bookingUi.filters')">
-      <label class="summary-search"
-        ><BaseIcon name="search" /><span class="sr-only">{{
-          t('bookingUi.searchBookings')
-        }}</span
-        ><input
-          v-model="filters.q"
-          maxlength="100"
-          :placeholder="t('search_placeholder')"
-          @input="changed"
-      /></label>
+      <div class="summary-search-sort">
+        <label class="summary-search">
+          <BaseIcon name="search" />
+          <span class="sr-only">{{ t('bookingUi.searchBookings') }}</span>
+          <input
+            ref="searchInput"
+            v-model="filters.q"
+            maxlength="100"
+            :placeholder="t('search_placeholder')"
+            @input="changed"
+          />
+        </label>
+        <div class="summary-sort">
+          <label :for="sortField">{{ t('queueUi.sort') }}</label>
+          <select :id="sortField" v-model="filters.sort" @change="sortChanged">
+            <option value="">{{ t('queueUi.newest') }}</option>
+            <option value="updated_at_asc">{{ t('queueUi.oldest') }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="summary-quick-views" role="group" :aria-label="t('queueUi.views')">
+        <template v-for="view in quickViews" :key="view.name">
+          <button
+            v-if="view.name !== 'mine' || auth.user"
+            type="button"
+            class="button"
+            :aria-pressed="activeView === view.name"
+            @click="chooseView(view.name)"
+          >
+            <BaseIcon :name="view.icon" />{{ t(`queueUi.${view.name}`) }}
+          </button>
+        </template>
+      </div>
+      <SummarySavedViews :query="appliedQuery" :disabled="dirty || !draftValid" @apply="applySavedView" />
+      <ul v-if="chips.length" class="summary-filter-chips" :aria-label="t('queueUi.appliedFilters')">
+        <li v-for="chip in chips" :key="chip.key">
+          <button type="button" :aria-label="t('queueUi.removeFilter', { filter: chip.text })" @click="removeChip(chip.key, $event)">
+            <span>{{ chip.text }}</span><BaseIcon name="close" />
+          </button>
+        </li>
+      </ul>
       <details class="filter-details" :open="filtersExpanded" @toggle="filtersExpanded = ($event.target as HTMLDetailsElement).open">
         <summary><BaseIcon name="filter" />{{ t('bookingUi.filters') }}<span v-if="activeFilterCount" class="filter-count">{{ activeFilterCount }}</span><BaseIcon name="chevron" class="filter-chevron" /></summary>
         <div class="filter-grid">
@@ -250,7 +385,7 @@ function refreshPage() {
           >
           <label
             >{{ t('invoice_label')
-            }}<input v-model="filters.invoice" maxlength="100" @input="changed"
+            }}<input v-model="filters.invoice" maxlength="40" @input="changed"
           /></label>
 
           <label
@@ -306,7 +441,7 @@ function refreshPage() {
             >
               <option value="">{{ t('bookingUi.allTypes') }}</option>
               <option value="unclassified">{{ t('supplier_types.unclassified') }}</option>
-          <option value="hotel">{{ t('supplier_types.hotel') }}</option>
+              <option value="hotel">{{ t('supplier_types.hotel') }}</option>
               <option value="transportation">
                 {{ t('supplier_types.transportation') }}
               </option>
@@ -428,3 +563,90 @@ function refreshPage() {
     ></BookingTable>
   </section>
 </template>
+
+<style scoped>
+.summary-quick-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-block: .875rem;
+}
+.summary-quick-views .button {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2.5rem;
+  padding-inline: .75rem;
+  text-align: start;
+}
+.summary-quick-views .button[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.summary-quick-views .icon {
+  flex: 0 0 1rem;
+  width: 1rem;
+  height: 1rem;
+}
+.summary-search-sort {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .75rem;
+  align-items: end;
+}
+.summary-sort {
+  display: grid;
+  gap: .25rem;
+  min-width: 10rem;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.summary-sort select {
+  min-height: 2.75rem;
+  padding-inline: .625rem;
+  border: 1px solid var(--line);
+  border-radius: .625rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.summary-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+  margin: .75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.summary-filter-chips li { min-width: 0; max-width: 100%; }
+.summary-filter-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2rem;
+  max-width: 100%;
+  padding: .375rem .625rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface-soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: .8125rem;
+  text-align: start;
+  cursor: pointer;
+}
+.summary-filter-chips button:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.summary-filter-chips span { overflow-wrap: anywhere; }
+.summary-filter-chips .icon { flex: 0 0 .875rem; width: .875rem; height: .875rem; }
+@media (max-width: 40rem) {
+  .summary-search-sort { grid-template-columns: minmax(0, 1fr); }
+  .summary-sort { min-width: 0; }
+  .summary-quick-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .summary-quick-views .button { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .summary-quick-views .button, .summary-filter-chips button { min-height: 2.75rem; }
+}
+</style>

@@ -14,6 +14,7 @@ export interface SummaryFilters {
   date_to: string
   is_done: string
   stale: string
+  sort: '' | 'updated_at_asc'
 }
 export const emptyFilters = (): SummaryFilters => ({
   invoice_state: '',
@@ -29,6 +30,7 @@ export const emptyFilters = (): SummaryFilters => ({
   date_to: '',
   is_done: '',
   stale: '',
+  sort: '',
 })
 const text = (value: unknown, limit = 100) =>
   typeof value === 'string' ? value.slice(0, limit) : ''
@@ -41,7 +43,7 @@ export function readSummaryQuery(query: LocationQuery): {
   page: number
 } {
   const f = emptyFilters()
-  f.invoice = text(query.invoice, 100).trim().toUpperCase()
+  f.invoice = text(query.invoice, 40).trim().toUpperCase().slice(0, 40)
   if (['has_invoice', 'no_invoice', 'unknown'].includes(String(query.invoice_state)))
     f.invoice_state = String(query.invoice_state)
   f.q = text(query.q)
@@ -51,13 +53,14 @@ export function readSummaryQuery(query: LocationQuery): {
   if (/^[1-9]\d*$/.test(agent) && Number.isSafeInteger(Number(agent))) f.agent_id = agent
   const station = text(query.station_code, 3).toUpperCase()
   if (/^[A-Z]{3}$/.test(station)) f.station_code = station
-  if (query.supplier_type === 'hotel' || query.supplier_type === 'transportation')
+  if (query.supplier_type === 'hotel' || query.supplier_type === 'transportation' || query.supplier_type === 'unclassified')
     f.supplier_type = query.supplier_type
   if (/^20\d{2}-(0[1-9]|1[0-2])$/.test(text(query.period))) f.period = text(query.period)
   for (const key of ['is_done', 'stale'] as const)
     if (query[key] === 'true' || query[key] === 'false') f[key] = query[key]
   for (const key of ['date_from', 'date_to'] as const)
     if (validDate(text(query[key]))) f[key] = text(query[key])
+  if (query.sort === 'updated_at_asc') f.sort = query.sort
   const rawPage = Number(query.page ?? 1)
   return {
     filters: f,
@@ -132,7 +135,7 @@ export function summaryParams(
   const params: Record<string, string | number | boolean> = {
     page,
     size: 20,
-    sort: 'updated_at_desc',
+    sort: f.sort || 'updated_at_desc',
   }
   for (const [key, value] of Object.entries(f)) if (value.trim()) params[key] = value.trim()
   if (f.period) params.period = f.period.slice(2).replace('-', '')

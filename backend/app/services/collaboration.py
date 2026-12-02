@@ -387,23 +387,23 @@ class CollaborationService:
         ) == user.id
         if status:
             condition &= BookingAssignment.status == status
-        async with self.tx() as session:
-            total = await session.scalar(
-                select(func.count()).select_from(BookingAssignment).where(condition)
+        query = (
+            select(
+                BookingAssignment,
+                Booking.booking_key,
+                origin.full_name.label("from_name"),
+                target.full_name.label("to_name"),
             )
+            .join(Booking, Booking.id == BookingAssignment.booking_id)
+            .join(origin, origin.id == BookingAssignment.from_user_id)
+            .join(target, target.id == BookingAssignment.to_user_id)
+            .where(condition)
+        )
+        async with self.tx() as session:
+            total = await session.scalar(select(func.count()).select_from(query.subquery()))
             rows = (
                 await session.execute(
-                    select(
-                        BookingAssignment,
-                        Booking.booking_key,
-                        origin.full_name.label("from_name"),
-                        target.full_name.label("to_name"),
-                    )
-                    .join(Booking, Booking.id == BookingAssignment.booking_id)
-                    .join(origin, origin.id == BookingAssignment.from_user_id)
-                    .join(target, target.id == BookingAssignment.to_user_id)
-                    .where(condition)
-                    .order_by(BookingAssignment.created_at.desc(), BookingAssignment.id.desc())
+                    query.order_by(BookingAssignment.created_at.desc(), BookingAssignment.id.desc())
                     .offset((page - 1) * size)
                     .limit(size)
                 )
