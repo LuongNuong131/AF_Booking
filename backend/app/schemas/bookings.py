@@ -41,6 +41,11 @@ class BookingItem(BookingSnapshot):
     my_folder_following: bool = False
     stale_hours: float | None = None
 
+    def as_snapshot(self) -> BookingSnapshot:
+        return BookingSnapshot.model_validate(
+            self.model_dump(include=set(BookingSnapshot.model_fields))
+        )
+
 
 class BookingCreateRequest(ContractModel):
     booking_key: str = Field(min_length=1, max_length=100)

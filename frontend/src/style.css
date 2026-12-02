@@ -1830,27 +1830,6 @@ kbd {
   padding: 3px 7px;
   border-radius: 5px;
 }
-.stale-chip {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  white-space: nowrap;
-  background: var(--surface-soft);
-  border: 1px solid var(--line);
-  color: var(--muted);
-  border-radius: 20px;
-  padding: 7px 10px;
-  font-size: 11px;
-}
-.stale-chip .icon {
-  width: 13px;
-  height: 13px;
-}
-.stale-chip.active {
-  background: var(--primary-soft);
-  color: var(--primary);
-  border-color: var(--primary);
-}
 .mine-list-body {
   padding: 0 20px 15px;
 }
@@ -1941,20 +1920,6 @@ kbd {
 .mine-row-footer time {
   font-size: 10px;
   color: var(--muted);
-}
-.stale-age {
-  font-size: 10px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: #966919;
-}
-.stale-age .icon {
-  width: 12px;
-  height: 12px;
-}
-:root[data-theme='dark'] .stale-age {
-  color: #ebc471;
 }
 .booking-row-enter-active,
 .booking-row-leave-active,
@@ -2149,12 +2114,6 @@ kbd {
   background: transparent;
   color: var(--primary);
   text-align: left;
-}
-.row-stale-label {
-  display: block;
-  font-size: 10px;
-  color: var(--muted);
-  margin-top: 5px;
 }
 .booking-table .table-note {
   max-width: 230px;
@@ -3170,18 +3129,6 @@ kbd {
   gap: 10px;
   font-size: 11px;
   color: var(--muted);
-}
-.folder-stale {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--primary);
-  margin: 11px 0;
-}
-.folder-stale .icon {
-  width: 13px;
-  height: 13px;
 }
 .folder-latest-key {
   font-size: 10px;
@@ -4327,10 +4274,6 @@ h2 {
   color: var(--primary);
   background: var(--primary-soft);
 }
-.stale-chip {
-  border-radius: 5px;
-  font-size: 11px;
-}
 .mine-list-body {
   padding: 18px;
 }
@@ -4438,14 +4381,12 @@ h2 {
 .button,
 .nav-item,
 .mine-tab,
-.stale-chip,
 .sidebar-help,
 .user-link {
   transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
 }
 .nav-item,
 .mine-tab,
-.stale-chip,
 .sidebar-help {
   cursor: pointer;
 }

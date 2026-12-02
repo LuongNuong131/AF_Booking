@@ -13,7 +13,6 @@ export interface SummaryFilters {
   date_from: string
   date_to: string
   is_done: string
-  stale: string
   sort: '' | 'updated_at_asc'
 }
 export const emptyFilters = (): SummaryFilters => ({
@@ -29,7 +28,6 @@ export const emptyFilters = (): SummaryFilters => ({
   date_from: '',
   date_to: '',
   is_done: '',
-  stale: '',
   sort: '',
 })
 const text = (value: unknown, limit = 100) =>
@@ -56,8 +54,7 @@ export function readSummaryQuery(query: LocationQuery): {
   if (query.supplier_type === 'hotel' || query.supplier_type === 'transportation' || query.supplier_type === 'unclassified')
     f.supplier_type = query.supplier_type
   if (/^20\d{2}-(0[1-9]|1[0-2])$/.test(text(query.period))) f.period = text(query.period)
-  for (const key of ['is_done', 'stale'] as const)
-    if (query[key] === 'true' || query[key] === 'false') f[key] = query[key]
+  if (query.is_done === 'true' || query.is_done === 'false') f.is_done = query.is_done
   for (const key of ['date_from', 'date_to'] as const)
     if (validDate(text(query[key]))) f[key] = text(query[key])
   if (query.sort === 'updated_at_asc') f.sort = query.sort
@@ -148,7 +145,7 @@ export function summaryParams(
     params.cw_number = parsed.cw_number
     params.period = parsed.period
   }
-  for (const key of ['is_done', 'stale'] as const) if (f[key]) params[key] = f[key] === 'true'
+  if (f.is_done) params.is_done = f.is_done === 'true'
   return params
 }
 export function summaryReturn(value: unknown): string {

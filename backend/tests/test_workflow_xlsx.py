@@ -58,11 +58,16 @@ async def test_cancelled_request_leaves_saver_alive_until_cleanup():
 
 async def test_excel_response_is_valid_and_closes_resources():
     with WorkflowWorkbook() as document:
-        document.workbook.create_sheet("Report").append(["a booking", 3])
+        sheet = document.workbook.create_sheet("Report")
+        sheet.append(["Booking", "Count"])
+        sheet.append(["a booking", 3])
         response = await document.response("report.xlsx")
     workbook = load_workbook(io.BytesIO(response.body), read_only=True)
     try:
-        assert list(workbook["Report"].values) == [("a booking", 3)]
+        sheet = workbook["Report"]
+        assert list(sheet.values) == [("Booking", "Count"), ("a booking", 3)]
+        assert sheet["A1"].font.name == sheet["B2"].font.name == "Arial"
+        assert sheet["A1"].font.bold and not sheet["B2"].font.bold
     finally:
         workbook.close()
     assert document.output.closed

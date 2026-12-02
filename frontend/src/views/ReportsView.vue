@@ -57,7 +57,6 @@ const exporting = useRequest(
   { timeoutMs: timeouts.export },
 )
 const report = computed(() => request.data.value),
-  stale = computed(() => report.value?.stale_by_user.reduce((sum, r) => sum + r.count, 0) ?? 0),
   overdue = computed(
     () => report.value?.overdue_tasks_by_user.reduce((sum, r) => sum + r.count, 0) ?? 0,
   )
@@ -136,7 +135,6 @@ useViewRefresh(load)
           v-for="metric in [
             { key: 'notes', value: report.note_count },
             { key: 'done', value: report.done_count },
-            { key: 'stale', value: stale },
             { key: 'overdueTasks', value: overdue },
           ]"
           :key="metric.key"
@@ -171,25 +169,6 @@ useViewRefresh(load)
           <table class="admin-table">
             <tbody>
               <tr v-for="row in report.statuses" :key="row.status?.code ?? ''">
-                <td>{{ row.status?.label || t('common.unknown') }}</td>
-                <td>{{ row.count }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </section>
-        <section>
-          <h2>{{ t('adminUi.stale') }}</h2>
-          <table class="admin-table">
-            <tbody>
-              <tr v-for="row in report.stale_by_user" :key="row.agent?.id ?? 0">
-                <td>{{ row.agent?.full_name || t('adminUi.unassigned') }}</td>
-                <td>{{ row.count }}</td>
-              </tr>
-            </tbody>
-          </table>
-          <table class="admin-table">
-            <tbody>
-              <tr v-for="row in report.stale_by_status" :key="row.status?.code ?? ''">
                 <td>{{ row.status?.label || t('common.unknown') }}</td>
                 <td>{{ row.count }}</td>
               </tr>

@@ -10,7 +10,7 @@ from app.core.errors import ApiException
 from app.core.unit_of_work import transaction
 from app.models import Booking, Notification, User
 from app.schemas.bookings import MutationResult, NotificationItem, NotificationList
-from app.schemas.contracts import ErrorCode
+from app.schemas.contracts import ErrorCode, NotificationType
 from app.services.session_cache import CurrentUser
 from app.utils.booking_key import to_display
 
@@ -22,6 +22,7 @@ UserDep = Annotated[CurrentUser, Depends(get_current_user)]
 async def notifications(
     request: Request, user: UserDep, limit: Annotated[int, Query(ge=1, le=100)] = 20
 ):
+    visible = (Notification.user_id == user.id, Notification.type != NotificationType.STALE)
     async with transaction(request.app.state.engine, request.app.state.settings) as session:
         rows = (
             await session.execute(
@@ -39,7 +40,7 @@ async def notifications(
                 )
                 .join(Booking, Booking.id == Notification.booking_id)
                 .outerjoin(User, User.id == Notification.by_agent_id)
-                .where(Notification.user_id == user.id)
+                .where(*visible)
                 .order_by(Notification.created_at.desc(), Notification.id.desc())
                 .limit(limit)
             )
@@ -47,7 +48,7 @@ async def notifications(
         count = await session.scalar(
             select(func.count())
             .select_from(Notification)
-            .where(Notification.user_id == user.id, Notification.read_at.is_(None))
+            .where(*visible, Notification.read_at.is_(None))
         )
     return NotificationList(
         unread_count=count,

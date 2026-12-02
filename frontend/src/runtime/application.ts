@@ -187,7 +187,7 @@ export function installApplication(pinia: Pinia, router: Router): () => void {
               })
               if (tasks.incoming(frame.data)) alerts.alert(frame.data.task)
             }
-            if (frame.event === 'notification.new') {
+            if (frame.event === 'notification.new' && frame.data.type !== 'stale') {
               notifications.incoming(frame.data)
               if (frame.data.type === 'assigned' || frame.data.type === 'assignment_done')
                 collaboration.changed()

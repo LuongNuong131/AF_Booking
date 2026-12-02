@@ -78,7 +78,7 @@ export const useBookingsStore = defineStore('bookings', () => {
     get<BookingLookup>(ctx, '/bookings/lookup', { key }, force)
   const list = (
     ctx: RequestContext,
-    path: '/bookings' | '/bookings/mine' | '/bookings/stale',
+    path: '/bookings' | '/bookings/mine',
     params: Params,
     force = false,
   ) => get<Page<BookingItem>>(ctx, path, params, force)

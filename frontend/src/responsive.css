@@ -276,7 +276,6 @@ input:not([type='checkbox']):not([type='radio']), select, textarea { max-width: 
 .mine-supplier { font-weight: 650; margin-top: 8px; }
 .mine-period-type, .mine-note { color: var(--muted); line-height: 1.8; }
 .mine-row-footer { font-size: 10px; }
-.stale-chip { font-size: 10px; border-radius: 6px; }
 .summary-mode-nav { display: flex; gap: 8px; align-items: center; margin-bottom: 26px; flex-wrap: wrap; }
 .summary-mode-nav .button { font-size: 12px; }
 .summary-mode-nav .create-booking-trigger { margin-left: auto; }

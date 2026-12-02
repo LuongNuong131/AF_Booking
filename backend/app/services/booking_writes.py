@@ -19,7 +19,7 @@ from app.models import (
     User,
 )
 from app.schemas.bookings import BookingCreateRequest, BookingItem, GroupInfo, NoteSaveResponse
-from app.schemas.contracts import BookingSnapshot, ErrorCode, Note, NoteSaveRequest
+from app.schemas.contracts import ErrorCode, Note, NoteSaveRequest
 from app.schemas.realtime import BookingUpdatedData
 from app.services.audit import record_audit
 from app.services.auth import AuthService
@@ -543,17 +543,7 @@ class BookingWrites:
                             warnings=invoice_result["warnings"] if invoice_result else [],
                             my_watching=await session.get(BookingWatcher, (booking.id, user.id))
                             is not None,
-                            snapshot=BookingSnapshot.model_validate(
-                                snapshot.model_dump(
-                                    exclude={
-                                        "supplier_name",
-                                        "supplier_type",
-                                        "my_pending_tasks",
-                                        "my_watching",
-                                        "stale_hours",
-                                    }
-                                )
-                            ),
+                            snapshot=snapshot.as_snapshot(),
                             note=Note(
                                 id=note.id,
                                 agent={"id": live.id, "full_name": live.full_name},

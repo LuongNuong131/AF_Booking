@@ -7,7 +7,7 @@ import { user } from '../test/bookingFixtures'
 import { folder, CW } from '../test/folderFixtures'
 import FolderCard from './FolderCard.vue'
 afterEach(() => vi.restoreAllMocks())
-it('shows supplier identity, type, station, months, latest status and stale/open badges', async () => {
+it('shows supplier identity, station, months, latest status and open count', async () => {
   setActivePinia(createPinia())
   useAuthStore().user = user
   const wrapper = mount(FolderCard, {
@@ -21,11 +21,11 @@ it('shows supplier identity, type, station, months, latest status and stale/open
     'YUL',
     '3 month(s)',
     '2 open',
-    '1 stale month(s)',
     'Bundle',
     'CW 2154927-YUL-2609',
   ])
     expect(wrapper.text()).toContain(text)
+  expect(wrapper.text()).not.toContain('stale month(s)')
   expect(wrapper.find('svg').exists()).toBe(true)
   expect(wrapper.get('time').attributes('datetime')).toBe(folder().last_activity_at)
   await wrapper.get('button').trigger('click')

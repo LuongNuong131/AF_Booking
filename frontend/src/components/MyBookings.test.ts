@@ -21,8 +21,7 @@ afterEach(() => {
 })
 const render = () => (wrapper = mount(MyBookings, { global: { plugins: [i18n] } }))
 it('uses 10-row server pages and counts new self updates on later pages without hydrating them', async () => {
-  const get = vi.spyOn(api, 'get').mockImplementation(async (url, config) => {
-    if (url === '/bookings/stale') return { data: { items: [], total: 0, page: 1, size: 1 } }
+  const get = vi.spyOn(api, 'get').mockImplementation(async (_url, config) => {
     return {
       data: {
         items: [item()],
@@ -49,27 +48,25 @@ it('uses 10-row server pages and counts new self updates on later pages without 
   expect(wrapper!.get('.new-items-banner').text()).toContain('1 new update(s)')
   expect(get.mock.calls.slice(before).some(([url]) => url === '/bookings/lookup')).toBe(false)
 })
-it('removes a taken-over row and switches to the private stale endpoint', async () => {
-  vi.spyOn(api, 'get').mockImplementation(async (url, config) => ({
+it('keeps a long-idle booking in the list without an age warning and removes it on takeover', async () => {
+  const get = vi.spyOn(api, 'get').mockImplementation(async (_url, config) => ({
     data: {
-      items: url === '/bookings/stale' ? [] : [item()],
-      total: url === '/bookings/stale' ? 0 : 1,
+      items: [{ ...item(), is_stale: true, stale_hours: 100 }],
+      total: 1,
       page: 1,
       size: (config?.params as { size?: number } | undefined)?.size,
     },
   }))
   render()
   await flushPromises()
+  expect(wrapper!.get('.mine-booking').text()).toContain(item().display_key)
+  expect(wrapper!.text()).not.toContain('since last update')
+  expect(wrapper!.find('.stale-chip').exists()).toBe(false)
+  expect(get.mock.calls.map(([url]) => url)).toEqual(['/bookings/mine'])
   useBookingsStore().observe(event())
   await flushPromises()
   expect(wrapper!.findAll('.mine-booking')).toHaveLength(0)
   expect(wrapper!.text()).toContain('A booking moved to Other.')
-  await wrapper!.get('.stale-chip').trigger('click')
-  await flushPromises()
-  expect(api.get).toHaveBeenCalledWith(
-    '/bookings/stale',
-    expect.objectContaining({ params: { scope: 'mine', page: 1, size: 10 } }),
-  )
 })
 it('replays an update that arrived during the initial list request', async () => {
   let finish!: (value: unknown) => void

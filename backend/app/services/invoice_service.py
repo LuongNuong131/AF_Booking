@@ -263,15 +263,7 @@ class InvoiceService:
                     folder.last_activity_at,
                 )
                 return InvoiceResult(
-                    snapshot=snapshot.model_dump(
-                        exclude={
-                            "supplier_name",
-                            "supplier_type",
-                            "my_pending_tasks",
-                            "my_watching",
-                            "stale_hours",
-                        }
-                    ),
+                    snapshot=snapshot.as_snapshot(),
                     invoices=await invoice_items(session, identifier),
                     skipped_duplicates=result["skipped_duplicates"],
                     warnings=result["warnings"],

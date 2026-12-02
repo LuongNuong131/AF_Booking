@@ -42,17 +42,13 @@ const draft = computed(() => readSummaryQuery(summaryQuery(filters, 1)).filters)
 const dirty = computed(() => JSON.stringify(summaryQuery(draft.value, 1)) !== JSON.stringify(appliedQuery.value))
 const quickViews = [
   { name: 'all', icon: 'grid' },
-  { name: 'stale', icon: 'clock' },
   { name: 'mine', icon: 'user' },
   { name: 'missingInvoice', icon: 'check' },
 ] as const
 type QuickView = (typeof quickViews)[number]['name']
 function preset(view: QuickView, scope: SummaryFilters): SummaryFilters {
   const next = { ...emptyFilters(), station_code: scope.station_code, period: scope.period }
-  if (view === 'stale') {
-    next.stale = 'true'
-    next.sort = 'updated_at_asc'
-  } else if (view === 'mine' && auth.user) {
+  if (view === 'mine' && auth.user) {
     next.agent_id = String(auth.user.id)
     next.is_done = 'false'
   } else if (view === 'missingInvoice') {
@@ -121,7 +117,6 @@ const chipLabels = {
   date_from: 'bookingUi.dateFrom',
   date_to: 'bookingUi.dateTo',
   is_done: 'bookingUi.completion',
-  stale: 'bookingUi.stale',
 } satisfies Record<Exclude<keyof SummaryFilters, 'sort'>, string>
 type ChipField = keyof typeof chipLabels
 const invoiceLabels: Record<string, string> = {
@@ -135,7 +130,6 @@ const chips = computed(() => {
     invoice_state: invoiceLabels[f.invoice_state] ? t(invoiceLabels[f.invoice_state]!) : undefined,
     supplier_type: f.supplier_type ? t(`supplier_types.${f.supplier_type}`) : undefined,
     is_done: t(f.is_done === 'true' ? 'status_labels.done' : 'bookingUi.openBookings'),
-    stale: t(f.stale === 'true' ? 'bookingUi.staleOnly' : 'bookingUi.recentOnly'),
   }
   return (Object.keys(chipLabels) as ChipField[])
     .filter((key) => f[key])
@@ -231,7 +225,6 @@ function matchesDynamic(item: BookingItem) {
     (!f.invoice_state || item.invoice_state === f.invoice_state) &&
     (!f.supplier_type || item.supplier_type === f.supplier_type) &&
     (!f.is_done || item.is_done === (f.is_done === 'true')) &&
-    (!f.stale || item.is_stale === (f.stale === 'true')) &&
     (!p.date_from || item.updated_at >= p.date_from) &&
     (!p.date_to || item.updated_at <= p.date_to)
   )
@@ -498,18 +491,6 @@ function refreshPage() {
               max="2099-12-31"
               @input="changed"
           /></label>
-          <label
-            >{{ t('bookingUi.stale')
-            }}<select
-              v-model="filters.stale"
-              :aria-label="t('bookingUi.stale')"
-              @change="changed"
-            >
-              <option value="">{{ t('bookingUi.allBookings') }}</option>
-              <option value="true">{{ t('bookingUi.staleOnly') }}</option>
-              <option value="false">{{ t('bookingUi.recentOnly') }}</option>
-            </select></label
-          >
           <div class="quick-filters">
             <button type="button" class="button" @click="today">
               {{ t('bookingUi.today') }}</button

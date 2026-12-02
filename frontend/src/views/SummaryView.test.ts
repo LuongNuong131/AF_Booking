@@ -95,16 +95,16 @@ it('applies quick views as shareable queries, preserves station and month, and r
   const get = basicMock()
   await render('/summary?station_code=RDU&period=2026-09&q=Hotel&supplier_type=unclassified')
   const quickView = (label: string) => wrapper!.findAll('.summary-quick-views button').find((button) => button.text() === label)!
-  await quickView(i18n.global.t('queueUi.stale')).trigger('click')
+  await quickView(i18n.global.t('queueUi.all')).trigger('click')
   await flushPromises()
-  expect(router.currentRoute.value.query).toEqual({ station_code: 'RDU', period: '2026-09', stale: 'true', sort: 'updated_at_asc' })
-  expect(quickView(i18n.global.t('queueUi.stale')).attributes('aria-pressed')).toBe('true')
+  expect(router.currentRoute.value.query).toEqual({ station_code: 'RDU', period: '2026-09' })
+  expect(quickView(i18n.global.t('queueUi.all')).attributes('aria-pressed')).toBe('true')
   expect(get).toHaveBeenCalledWith('/bookings', expect.objectContaining({
-    params: expect.objectContaining({ station_code: 'RDU', period: '2609', stale: true, sort: 'updated_at_asc' }),
+    params: expect.objectContaining({ station_code: 'RDU', period: '2609', sort: 'updated_at_desc' }),
   }))
   await wrapper!.findAll('.summary-filter-chips button').find((button) => button.text().includes('RDU'))!.trigger('click')
   await flushPromises()
-  expect(router.currentRoute.value.query).toEqual({ period: '2026-09', stale: 'true', sort: 'updated_at_asc' })
+  expect(router.currentRoute.value.query).toEqual({ period: '2026-09' })
   await quickView(i18n.global.t('queueUi.missingInvoice')).trigger('click')
   await flushPromises()
   expect(router.currentRoute.value.query).toEqual({ period: '2026-09', is_done: 'true', invoice_state: 'unknown' })
@@ -118,6 +118,7 @@ it('applies quick views as shareable queries, preserves station and month, and r
 it('moves between folders and bookings without requesting the hidden mode', async () => {
   const get = basicMock()
   await render('/summary?station_code=RDU&stale=true&sort=updated_at_asc')
+  expect(get.mock.calls.find(([url]) => url === '/bookings')?.[1]?.params).not.toHaveProperty('stale')
   const mode = (label: string) => wrapper!.findAll('.summary-mode-nav button').find((button) => button.text() === label)!
   await mode(i18n.global.t('folderUi.folders')).trigger('click')
   await flushPromises()
@@ -126,7 +127,7 @@ it('moves between folders and bookings without requesting the hidden mode', asyn
   expect(get.mock.calls.filter(([url]) => url === '/folders')).toHaveLength(1)
   await mode(i18n.global.t('folderUi.bookings')).trigger('click')
   await flushPromises()
-  expect(router.currentRoute.value.query).toEqual({ station_code: 'RDU', stale: 'true', sort: 'updated_at_asc' })
+  expect(router.currentRoute.value.query).toEqual({ station_code: 'RDU', sort: 'updated_at_asc' })
   expect(get.mock.calls.filter(([url]) => url === '/folders')).toHaveLength(1)
 })
 it('removes a Done booking from the undeclared invoice view when its declaration changes', async () => {
