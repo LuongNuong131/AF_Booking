@@ -38,6 +38,7 @@ class BookingItem(BookingSnapshot):
     supplier_type: SupplierType
     my_pending_tasks: int = 0
     my_watching: bool = False
+    my_folder_following: bool = False
     stale_hours: float | None = None
 
 

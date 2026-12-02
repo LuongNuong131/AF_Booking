@@ -352,7 +352,7 @@ function refreshList() {
               :booking-key="row.booking_key"
               :count="row.my_pending_tasks"
               compact
-            /><WatchButton :booking-key="row.booking_key" :watching="row.my_watching" />
+            /><WatchButton :booking-key="row.booking_key" :watching="row.my_watching" :folder-following="row.my_folder_following" />
           </div></li
       ></TransitionGroup>
       <EmptyState

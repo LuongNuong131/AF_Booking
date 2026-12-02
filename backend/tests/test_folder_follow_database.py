@@ -89,12 +89,21 @@ async def test_follow_current_and_future_months_deduplicates_and_keeps_booking_f
     assert not (await rig.get("/bookings/lookup", key=month_key, user="admin")).json()["snapshot"][
         "my_watching"
     ]
+    assert (await rig.get("/bookings/lookup", key=KEY, user="admin")).json()["snapshot"][
+        "my_folder_following"
+    ]
+    assert (await rig.get("/bookings/lookup", key=month_key, user="admin")).json()["snapshot"][
+        "my_folder_following"
+    ]
     listing = (await rig.get("/following/folders", user="admin")).json()
     assert listing["total"] == 1 and listing["items"][0]["booking_count"] == 2
     # A different station with the same CW is a different folder.
     assert (await rig.save(key=KEY.replace("RDU", "YUL"))).status_code == 200
     assert len((await rig.get("/notifications", user="admin")).json()["items"]) == 2
     assert (await follow(rig, "DELETE")).json() == {"following": False}
+    assert not (await rig.get("/bookings/lookup", key=KEY, user="admin")).json()["snapshot"][
+        "my_folder_following"
+    ]
     assert (await rig.get("/following/folders", user="admin")).json()["total"] == 0
     assert (await rig.get("/watching", user="admin")).json()["total"] == 1
     assert (await rig.save(key=month_key, version=1, user="other")).status_code == 200

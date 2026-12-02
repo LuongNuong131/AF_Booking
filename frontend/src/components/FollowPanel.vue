@@ -18,6 +18,7 @@ const props = defineProps<{
   scope: 'booking' | 'folder'
   targetKey: string
   watching?: boolean
+  folderFollowing?: boolean
 }>()
 const { t } = useI18n()
 const auth = useAuthStore()
@@ -60,7 +61,12 @@ useViewRefresh(load)
       <span class="follow-panel-icon"><BaseIcon :name="scope === 'booking' ? 'users' : 'folder'" /></span>
       <h3>{{ title }}</h3>
       <span v-if="request.data.value" class="follow-total">{{ followers.length }}</span>
-      <WatchButton v-if="scope === 'booking'" :booking-key="targetKey" :watching="watching" />
+      <WatchButton
+        v-if="scope === 'booking'"
+        :booking-key="targetKey"
+        :watching="watching"
+        :folder-following="folderFollowing"
+      />
       <FolderFollowButton v-else :folder-key="targetKey" />
     </header>
     <p v-if="scope === 'folder'" class="follow-scope">{{ t('followUi.hint') }}</p>

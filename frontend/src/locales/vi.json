@@ -1263,6 +1263,7 @@
     "showLess": "Thu gọn",
     "follow": "Theo dõi folder",
     "unfollow": "Bỏ theo dõi folder",
+    "folderFollowing": "Đang theo dõi folder chứa booking này",
     "hint": "Theo dõi folder một lần để nhận cập nhật cho mọi tháng, kể cả các tháng mới.",
     "folders": "Folder",
     "bookings": "Booking",

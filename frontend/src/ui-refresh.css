@@ -810,3 +810,30 @@ textarea:focus-visible,
   .required-password-page *::before,
   .required-password-page *::after { transition: none !important; animation: none !important; }
 }
+
+.watch-button-wrap {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+}
+.watch-folder-context {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 220px;
+  padding: 5px 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--accent) 82%, var(--ink));
+  background: color-mix(in srgb, var(--accent-soft) 72%, var(--surface));
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.25;
+  white-space: normal;
+}
+.watch-folder-context .icon { width: 13px; height: 13px; flex: 0 0 auto; }
+@media (max-width: 640px) {
+  .watch-folder-context { max-width: 100%; }
+}

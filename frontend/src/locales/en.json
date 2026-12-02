@@ -1263,6 +1263,7 @@
     "showLess": "Show fewer",
     "follow": "Follow folder",
     "unfollow": "Unfollow folder",
+    "folderFollowing": "Following the folder containing this booking",
     "hint": "Follow this folder once to receive updates for all its months, including new months.",
     "folders": "Folders",
     "bookings": "Bookings",

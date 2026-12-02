@@ -16,6 +16,7 @@ from app.models import (
     BookingNote,
     BookingTask,
     BookingWatcher,
+    FolderFollower,
     Status,
     User,
 )
@@ -521,8 +522,17 @@ class BookingReads:
                         .order_by(BookingTask.remind_at, BookingTask.id)
                     )
                 ).all()
+                folder_following = await session.scalar(
+                    select(FolderFollower.group_id).where(
+                        FolderFollower.group_id == entry.group_id,
+                        FolderFollower.user_id == user_id,
+                    )
+                )
                 result.snapshot = result.snapshot.model_copy(
-                    update={"my_watching": any(row.watcher is not None for row in private)}
+                    update={
+                        "my_watching": any(row.watcher is not None for row in private),
+                        "my_folder_following": folder_following is not None,
+                    }
                 )
                 tasks = [row.BookingTask for row in private if row.BookingTask is not None]
                 result.history = await note_history(session, entry.id)
@@ -727,6 +737,14 @@ class BookingReads:
                 if ids
                 else []
             )
+            followed_groups = set(
+                await session.scalars(
+                    select(FolderFollower.group_id).where(
+                        FolderFollower.user_id == user_id,
+                        FolderFollower.group_id.in_({row.group_id for row in rows}),
+                    )
+                )
+            ) if rows else set()
             counts = {r.id: r.pending for r in private_rows}
             watched = {r.id for r in private_rows if r.watcher is not None}
         items = []
@@ -734,5 +752,6 @@ class BookingReads:
             item = snapshot_from_row(row, self.settings, previews.get(row.id))
             item.my_pending_tasks = counts.get(row.id, 0)
             item.my_watching = row.id in watched
+            item.my_folder_following = row.group_id in followed_groups
             items.append(item)
         return Page(items=items, total=total, page=page, size=size)

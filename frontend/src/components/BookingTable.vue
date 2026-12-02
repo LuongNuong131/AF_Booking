@@ -156,7 +156,7 @@ const columns = [
               :booking-key="row.booking_key"
               :count="row.my_pending_tasks"
               compact
-            /><WatchButton :booking-key="row.booking_key" :watching="row.my_watching" /><span
+            /><WatchButton :booking-key="row.booking_key" :watching="row.my_watching" :folder-following="row.my_folder_following" /><span
               v-if="row.is_stale"
               class="row-stale-label"
               >{{ t('bookingUi.stale') }}</span
