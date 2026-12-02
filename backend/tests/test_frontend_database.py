@@ -14,7 +14,7 @@ import test_folder_database as folder_support
 import uvicorn
 from sqlalchemy import update
 
-from app.models import Booking, BookingTask, User
+from app.models import Booking, BookingTask, Status, User
 
 migrated = support.migrated
 password_pair = support.password_pair
@@ -86,6 +86,7 @@ class BackendListener:
         "safeguards.mjs",
         "collaboration.mjs",
         "folder-follow.mjs",
+        "summary-queues.mjs",
         "operations.mjs",
         "invoices.mjs",
         "pwa.mjs",
@@ -147,6 +148,26 @@ async def test_browser_login_roles_theme_notifications_reconnect_and_replacement
                 .where(Booking.booking_key == "CW2154927-YUL-2609")
                 .values(updated_at=datetime.now(UTC) - timedelta(days=2))
             )
+    if browser_script == "summary-queues.mjs":
+        assert (await rig.save(key="CW2154655-RDU-2609", user="other")).status_code == 200
+        assert (await rig.save(key="CW2154656-YUL-2609", user="other")).status_code == 200
+        async with rig.app.state.engine.begin() as connection:
+            now = datetime.now(UTC)
+            for key, days in ((support.KEY, 5), ("CW2154655-RDU-2609", 3)):
+                await connection.execute(
+                    update(Booking)
+                    .where(Booking.booking_key == key)
+                    .values(updated_at=now - timedelta(days=days))
+                )
+            await connection.execute(
+                update(Status).where(Status.code == "DONE").values(invoice_required=False)
+            )
+        assert (await rig.save(key="CW2154657-RDU-2609", status_code="DONE")).status_code == 200
+        assert (
+            await rig.save(
+                key="CW2154658-RDU-2609", status_code="DONE", invoices={"no_invoice": True}
+            )
+        ).status_code == 200
     live = BackendListener(rig.app)
     vite = browser = None
     await live.start()

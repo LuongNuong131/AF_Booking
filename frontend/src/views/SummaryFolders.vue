@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onScopeDispose, reactive, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useFoldersStore } from '../stores/folders'
 import { useRequest } from '../composables/useRequest'
@@ -40,11 +40,16 @@ const request = useRequest(
 )
 let timer: ReturnType<typeof setTimeout> | undefined,
   disposed = false
+function showingFolders() {
+  return route.name === 'summary' && route.query.view === 'folders'
+}
 async function load(force = false) {
+  if (disposed || !showingFolders()) return
   const value = await request.run(force)
   if (
     value &&
     !disposed &&
+    showingFolders() &&
     page.value > 1 &&
     !value.items.length &&
     value.total <= (page.value - 1) * 20
@@ -55,7 +60,7 @@ function changed() {
   clearTimeout(timer)
   request.cancel()
   timer = setTimeout(() => {
-    if (!disposed && (!filters.station_code || /^[A-Z]{3}$/.test(filters.station_code)))
+    if (!disposed && showingFolders() && (!filters.station_code || /^[A-Z]{3}$/.test(filters.station_code)))
       void router.replace({
         name: 'summary',
         query: { ...summaryQuery(filters, 1), view: 'folders' },
@@ -63,6 +68,7 @@ function changed() {
   }, timeouts.smartSearchDebounce)
 }
 async function changePage(value: number, replace = false) {
+  if (disposed || !showingFolders()) return
   const target = {
     name: 'summary',
     query: { ...summaryQuery(filters, value), view: 'folders' },
@@ -81,12 +87,17 @@ watch(
   () => route.query,
   () => {
     clearTimeout(timer)
+    if (!showingFolders()) return
     Object.assign(filters, readSummaryQuery(route.query).filters)
     void load()
   },
   { immediate: true },
 )
 useViewRefresh(() => load(true))
+onBeforeRouteLeave(() => {
+  clearTimeout(timer)
+  request.cancel()
+})
 onScopeDispose(() => {
   disposed = true
   clearTimeout(timer)

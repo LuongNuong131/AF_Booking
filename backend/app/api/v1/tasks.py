@@ -1,4 +1,5 @@
 from typing import Annotated, Literal
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import select
@@ -8,10 +9,12 @@ from app.core.deps import get_current_user
 from app.core.timeouts import DeadlineRoute
 from app.models import User
 from app.schemas.auth import PublicUser
+from app.schemas.bookings import SavedBookingView, SavedBookingViewInput
 from app.schemas.contracts import Page, Task
 from app.schemas.tasks import DueTasks, ProfilePatch, TaskCreate, TaskEdit
 from app.services.audit import AuditContext, record_audit
 from app.services.auth import AuthService
+from app.services.booking_views import change_booking_views, saved_booking_views
 from app.services.session_cache import CurrentUser
 from app.services.tasks import effective_settings
 
@@ -99,3 +102,32 @@ async def profile(body: ProfilePatch, request: Request, user: Actor):
     if body.full_name is not None:
         request.app.state.admin.catalog("users")
     return result
+
+
+@router.get(
+    "/profile/booking-views",
+    response_model=list[SavedBookingView],
+    response_model_exclude_none=True,
+)
+async def booking_views(user: Actor):
+    return saved_booking_views(user.settings)
+
+
+@router.put(
+    "/profile/booking-views/{view_id}",
+    response_model=list[SavedBookingView],
+    response_model_exclude_none=True,
+)
+async def save_booking_view(
+    view_id: UUID, body: SavedBookingViewInput, request: Request, user: Actor
+):
+    return await change_booking_views(request.app.state.auth, user, view_id, body)
+
+
+@router.delete(
+    "/profile/booking-views/{view_id}",
+    response_model=list[SavedBookingView],
+    response_model_exclude_none=True,
+)
+async def delete_booking_view(view_id: UUID, request: Request, user: Actor):
+    return await change_booking_views(request.app.state.auth, user, view_id, None)

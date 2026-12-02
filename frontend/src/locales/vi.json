@@ -1229,6 +1229,31 @@
     "emptyPending": "Booking này chưa có ticket đang chờ QC.",
     "emptyHandled": "Booking này chưa có ticket đã được xử lý."
   },
+  "queueUi": {
+    "views": "Lọc nhanh",
+    "all": "Tất cả booking",
+    "stale": "Chậm cập nhật",
+    "mine": "Đang mở · tôi cập nhật gần nhất",
+    "missingInvoice": "Đã xong · chưa khai báo hóa đơn",
+    "sort": "Sắp xếp theo lần cập nhật",
+    "newest": "Mới nhất trước",
+    "oldest": "Cũ nhất trước",
+    "appliedFilters": "Bộ lọc đang áp dụng",
+    "removeFilter": "Bỏ lọc {filter}"
+  },
+  "savedQueueUi": {
+    "title": "Bộ lọc đã lưu",
+    "choose": "Chọn bộ lọc đã lưu",
+    "empty": "Chưa lưu bộ lọc nào",
+    "apply": "Áp dụng bộ lọc",
+    "saveCurrent": "Lưu bộ lọc hiện tại",
+    "name": "Tên bộ lọc",
+    "save": "Lưu bộ lọc",
+    "delete": "Xóa bộ lọc",
+    "confirmDelete": "Xóa bộ lọc “{name}”?",
+    "confirm": "Xác nhận xóa",
+    "limit": "Bạn có thể lưu tối đa {count} bộ lọc."
+  },
   "followUi": {
     "bookingFollowers": "Người theo dõi booking",
     "folderFollowers": "Người theo dõi folder",

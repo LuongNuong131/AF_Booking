@@ -1229,6 +1229,31 @@
     "emptyPending": "No tickets awaiting QC for this booking.",
     "emptyHandled": "No handled tickets for this booking yet."
   },
+  "queueUi": {
+    "views": "Quick views",
+    "all": "All bookings",
+    "stale": "Needs update",
+    "mine": "Open · last updated by me",
+    "missingInvoice": "Done · invoice undeclared",
+    "sort": "Sort by last update",
+    "newest": "Newest first",
+    "oldest": "Oldest first",
+    "appliedFilters": "Applied filters",
+    "removeFilter": "Remove {filter}"
+  },
+  "savedQueueUi": {
+    "title": "Saved views",
+    "choose": "Choose a saved view",
+    "empty": "No saved views",
+    "apply": "Apply view",
+    "saveCurrent": "Save current filters",
+    "name": "View name",
+    "save": "Save view",
+    "delete": "Delete view",
+    "confirmDelete": "Delete the view “{name}”?",
+    "confirm": "Confirm delete",
+    "limit": "You can save up to {count} views."
+  },
   "followUi": {
     "bookingFollowers": "Booking followers",
     "folderFollowers": "Folder followers",

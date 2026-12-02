@@ -105,6 +105,22 @@ async def test_invalid_recipient_and_decline_reason(rig):
     assert (await rig.save(version=1, assign_to=5)).status_code == 200
 
 
+async def test_assignment_totals_exclude_recycled_bookings(rig):
+    second_key = "CW2154654-RDU-2610"
+    assert (await rig.save(assign_to=5)).status_code == 200
+    assert (await rig.save(key=second_key, assign_to=5)).status_code == 200
+    recycled = await mutation(
+        rig, "DELETE", f"/admin/data/bookings/{KEY}", "admin", {"reason": "Test recycling"}
+    )
+    assert recycled.status_code == 200
+    for user, view in (("agent", "from_me"), ("other", "to_me")):
+        response = (await rig.get("/assignments", user=user, view=view, size=1)).json()
+        assert response["total"] == 1
+        assert [item["booking_key"] for item in response["items"]] == [second_key]
+        response = (await rig.get("/assignments", user=user, view=view, page=2, size=1)).json()
+        assert response["total"] == 1 and response["items"] == []
+
+
 async def test_auto_watch_and_cap_under_concurrency(rig):
     async with rig.app.state.engine.begin() as conn:
         await conn.execute(

@@ -73,6 +73,20 @@ it('validates date/period conflicts and rejects malformed query values/return ta
   expect(summaryReturn('//outside.example')).toBe('/summary')
   expect(summaryReturn('/summary?agent_id=3')).toBe('/summary?agent_id=3')
 })
+it('round-trips the oldest-first and unclassified options and applies the invoice API limit', () => {
+  const filters = readSummaryQuery({
+    supplier_type: 'unclassified',
+    sort: 'updated_at_asc',
+    invoice: 'a'.repeat(45),
+  }).filters
+  expect(summaryQuery(filters, 1)).toEqual({
+    supplier_type: 'unclassified', sort: 'updated_at_asc', invoice: 'A'.repeat(40),
+  })
+  expect(summaryParams(filters, 1, 'UTC')).toMatchObject({
+    supplier_type: 'unclassified', sort: 'updated_at_asc', invoice: 'A'.repeat(40),
+  })
+  expect(summaryParams(readSummaryQuery({ sort: 'invalid' }).filters, 1, 'UTC').sort).toBe('updated_at_desc')
+})
 it('converts date filters in the user zone, including 23/25-hour DST days', () => {
   expect(zonedDayBoundary('2026-03-08', 'America/Toronto')).toBe('2026-03-08T05:00:00.000Z')
   expect(zonedDayBoundary('2026-03-08', 'America/Toronto', true)).toBe('2026-03-09T03:59:59.999Z')

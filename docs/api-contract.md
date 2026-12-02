@@ -399,6 +399,9 @@ additional response/request DTOs are generated from `schemas/admin.py`.
 | `GET /export/daily` | `date,format=xlsx|csv,agent_id,status_code` | streamed download |
 | `PATCH /profile` | optional `full_name,settings` | `PublicUser` |
 | `GET /profile/stats` | none | `{notes_today,notes_this_week,timezone,login_history:AuditEntry[]}` |
+| `GET /profile/booking-views` | none | `SavedBookingView[]` |
+| `PUT /profile/booking-views/{view_id}` | `{name,query}` | updated `SavedBookingView[]` |
+| `DELETE /profile/booking-views/{view_id}` | none | updated `SavedBookingView[]` |
 
 Admin routes require Admin. Reports/export require Admin or QC. Profile requires the
 active owner. `AdminUser` includes id, username, full_name, role, is_active, created_at,
@@ -408,6 +411,12 @@ Admin cannot disable/demote themselves (`FORBIDDEN`). Username duplicates use
 Delete reasons have 3–255 characters. Audit filters use exact action/entity values;
 time filters are aware UTC timestamps. Admin notes expose deletion actor/time/reason
 and escaped note text, never save-request replay blobs. Default page size is 20/max 100.
+
+Saved booking views belong to the signed-in account. A view has a client-created UUID,
+a trimmed name of up to 60 characters, and the validated Summary query parameters
+including the optional sort order. At most ten views can be saved per account.
+Repeat a PUT with the same UUID to update that entry or retry a save. Deleting a
+missing UUID returns the current list. Applying a view starts on page one.
 
 `AdminStatus` adds `is_active,stale_after_hours` to the public status fields. Create
 requires `code,label,position_label`; code is uppercase `[A-Z][A-Z0-9_]{0,39}`.
