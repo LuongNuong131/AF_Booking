@@ -55,7 +55,6 @@ from app.services.search_limiter import SearchLimiter
 from app.services.session_events import CombinedSessionEvents, SessionEvents
 from app.services.snapshot_cache import SnapshotCache
 from app.services.snippets import SnippetService
-from app.services.stale_reminders import StaleReminders
 from app.services.stations import StationService
 from app.services.storage import create_storage
 from app.services.tasks import TaskService
@@ -207,7 +206,6 @@ def create_app(
             interval=30,
             timeout=config.scheduler_job_timeout_seconds,
         )
-        stale_reminders = StaleReminders(application.state.engine, config, ws_manager)
         application.state.scheduler = scheduler
         application.state.retention = RetentionService(application.state.engine, config)
         if config.retention_enabled:
@@ -217,15 +215,8 @@ def create_app(
                 interval=config.retention_interval_seconds,
                 timeout=config.scheduler_job_timeout_seconds,
             )
-        application.state.stale_reminders = stale_reminders
         scheduler.add_job(
             "locks.expire", ws_manager.locks.sweep, interval=config.lock_sweep_interval_seconds
-        )
-        scheduler.add_job(
-            "bookings.stale",
-            stale_reminders.run,
-            interval=config.stale_job_interval_seconds,
-            timeout=config.scheduler_job_timeout_seconds,
         )
         scheduler.add_job(
             "tasks.due",

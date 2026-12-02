@@ -53,9 +53,6 @@ onScopeDispose(() => stop?.())
       <span>{{ t('folderUi.monthCount', { count: folder.booking_count }) }}</span
       ><StatusTag :status="folder.latest?.status ?? null" />
     </div>
-    <p v-if="folder.stale_count" class="folder-stale">
-      <BaseIcon name="clock" />{{ t('folderUi.staleCount', { count: folder.stale_count }) }}
-    </p>
     <p v-if="folder.latest" class="folder-latest-key">
       {{ folder.latest.period_label }} · {{ folder.latest.display_key }}
     </p>

@@ -13,7 +13,7 @@ import pytest
 import pytest_asyncio
 import test_booking_database as support
 import uvicorn
-from sqlalchemy import func, select, update
+from sqlalchemy import insert, select, update
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
 
@@ -324,77 +324,35 @@ async def test_bad_frames_close_and_release_locks(live, rig, message, code):
         await eventually(lambda: KEY not in rig.app.state.lock_manager.locks)
 
 
-async def test_stale_job_once_per_episode_preserves_clock_and_delivers_privately(live, rig):
+async def test_stale_booking_reminders_are_not_scheduled_or_listed(rig):
     assert (await rig.save()).status_code == 200
-    assert (
-        await rig.save(key=OTHER, status_code="DONE", invoices={"no_invoice": True})
-    ).status_code == 200
-    old = datetime.now(UTC) - timedelta(hours=25)
-    old = old.replace(microsecond=old.microsecond // 1000 * 1000)
+    assert "bookings.stale" not in rig.app.state.scheduler.jobs
+    assert "tasks.due" in rig.app.state.scheduler.jobs
+
+    now = datetime.now(UTC)
     async with rig.app.state.engine.begin() as connection:
-        await connection.execute(update(Booking).values(updated_at=old))
-    async with peer(live, rig) as owner, peer(live, rig, "other") as other:
-        await event(owner, "lock.snapshot")
-        await event(other, "lock.snapshot")
-        await asyncio.gather(
-            rig.app.state.stale_reminders.run(), rig.app.state.stale_reminders.run()
-        )
-        data = await event(owner, "notification.new")
-        assert (
-            data["type"] == "stale" and data["by_agent_name"] is None and data["booking_key"] == KEY
-        )
-        async with rig.app.state.engine.connect() as connection:
-            assert (
-                await connection.scalar(
-                    select(func.count())
-                    .select_from(Notification)
-                    .where(Notification.type == "stale")
-                )
-                == 1
-            )
-            row = (
-                await connection.execute(
-                    select(Booking.updated_at, Booking.version, Booking.stale_notified_at).where(
-                        Booking.booking_key == KEY
-                    )
-                )
-            ).one()
-            assert row.updated_at == old and row.version == 1 and row.stale_notified_at is not None
-        assert (await rig.get("/bookings/stale")).json()["total"] == 1
-        await rig.app.state.stale_reminders.run()
-        with pytest.raises(TimeoutError):
-            async with asyncio.timeout(0.05):
-                await event(other, "notification.new")
-        assert (await rig.save(version=1)).status_code == 200
-        async with rig.app.state.engine.begin() as connection:
+        booking_id, agent_id = (
             await connection.execute(
-                update(Booking).where(Booking.booking_key == KEY).values(updated_at=old)
+                select(Booking.id, Booking.last_agent_id).where(Booking.booking_key == KEY)
             )
-        await rig.app.state.stale_reminders.run()
-        assert (await event(owner, "notification.new"))["type"] == "stale"
-        async with rig.app.state.engine.connect() as connection:
-            assert (
-                await connection.scalar(
-                    select(func.count())
-                    .select_from(Notification)
-                    .where(Notification.type == "stale")
-                )
-                == 2
-            )
-
-
-async def test_scheduler_runs_stale_catchup_immediately_at_start(live, rig):
-    await rig.save()
-    async with rig.app.state.engine.begin() as connection:
+        ).one()
         await connection.execute(
-            update(Booking).values(updated_at=datetime.now(UTC) - timedelta(hours=30))
+            insert(Notification),
+            [
+                dict(
+                    booking_id=booking_id,
+                    user_id=agent_id,
+                    type="taken_over",
+                    created_at=now - timedelta(hours=1),
+                ),
+                dict(booking_id=booking_id, user_id=agent_id, type="stale", created_at=now),
+            ],
         )
-    async with peer(live, rig) as websocket:
-        await event(websocket, "lock.snapshot")
-        rig.app.state.scheduler.start()
-        data = await event(websocket, "notification.new")
-        assert data["type"] == "stale"
-        await rig.app.state.scheduler.stop()
+
+    result = await rig.get("/notifications", limit=1)
+    assert result.status_code == 200, result.text
+    assert result.json()["unread_count"] == 1
+    assert [item["type"] for item in result.json()["items"]] == ["taken_over"]
 
 
 async def test_idempotent_retry_does_not_duplicate_realtime_events(live, rig):
@@ -409,46 +367,3 @@ async def test_idempotent_retry_does_not_duplicate_realtime_events(live, rig):
         with pytest.raises(TimeoutError):
             async with asyncio.timeout(0.05):
                 await websocket.recv()
-
-
-async def test_stale_custom_threshold_old_marker_and_batch_paging(rig):
-    keys = [KEY, OTHER, KEY[:-4] + "2611", KEY[:-4] + "2612"]
-    for key in keys[:3]:
-        assert (await rig.save(key=key)).status_code == 200
-    assert (
-        await rig.save(key=keys[3], status_code="DONE", invoices={"no_invoice": True})
-    ).status_code == 200
-    from app.models import Status
-
-    now = datetime.now(UTC)
-    async with rig.app.state.engine.begin() as connection:
-        await connection.execute(
-            update(Status).where(Status.code == "BUNDLE").values(stale_after_hours=2)
-        )
-        await connection.execute(update(Booking).values(updated_at=now - timedelta(hours=3)))
-        await connection.execute(
-            update(Booking)
-            .where(Booking.booking_key == KEY)
-            .values(stale_notified_at=now - timedelta(hours=4), updated_at=Booking.updated_at)
-        )
-        await connection.execute(
-            update(Booking)
-            .where(Booking.booking_key == OTHER)
-            .values(stale_notified_at=now - timedelta(hours=1), updated_at=Booking.updated_at)
-        )
-    rig.app.state.settings.stale_job_batch_size = 1
-    await rig.app.state.stale_reminders.run()
-    await rig.app.state.stale_reminders.run()
-    async with rig.app.state.engine.connect() as connection:
-        result = (
-            (
-                await connection.execute(
-                    select(Booking.booking_key)
-                    .join(Notification, Notification.booking_id == Booking.id)
-                    .where(Notification.type == "stale")
-                )
-            )
-            .scalars()
-            .all()
-        )
-        assert set(result) == {KEY, keys[2]} and len(result) == 2

@@ -162,7 +162,7 @@ onMounted(load)
         </table>
       </div>
       <template
-        v-for="kind in ['stale', 'open_rejection_parking', 'repeated'] as const"
+        v-for="kind in ['open_rejection_parking', 'repeated'] as const"
         :key="kind"
         ><h2>{{ t(`opsUi.${kind}`) }} ({{ report[kind].length }})</h2>
         <DailyBookingList :rows="report[kind]" /></template

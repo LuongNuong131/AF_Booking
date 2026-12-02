@@ -305,6 +305,13 @@ async def test_report_scope_filters_exports_and_formula_protection(rig):
     assert wb["Executive summary"]["B8"].data_type == "n"
     assert sheet["I2"].data_type == "n"
     assert sheet["A1"].fill.fgColor.rgb.endswith("172F49")
+    assert all(
+        cell.font.name == "Arial"
+        for worksheet in wb
+        for row in worksheet.iter_rows()
+        for cell in row
+        if cell.value is not None
+    )
     wb.close()
     csv = await rig.get("/reports/center/export", **query, format="csv")
     assert csv.status_code == 200 and csv.content.startswith(b"\xef\xbb\xbf")

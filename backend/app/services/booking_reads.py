@@ -737,14 +737,18 @@ class BookingReads:
                 if ids
                 else []
             )
-            followed_groups = set(
-                await session.scalars(
-                    select(FolderFollower.group_id).where(
-                        FolderFollower.user_id == user_id,
-                        FolderFollower.group_id.in_({row.group_id for row in rows}),
+            followed_groups = (
+                set(
+                    await session.scalars(
+                        select(FolderFollower.group_id).where(
+                            FolderFollower.user_id == user_id,
+                            FolderFollower.group_id.in_({row.group_id for row in rows}),
+                        )
                     )
                 )
-            ) if rows else set()
+                if rows
+                else set()
+            )
             counts = {r.id: r.pending for r in private_rows}
             watched = {r.id for r in private_rows if r.watcher is not None}
         items = []

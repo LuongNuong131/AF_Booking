@@ -13,6 +13,8 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
+from app.services.workflow_xlsx import EXCEL_FONT
+
 PALETTE = ("244D72", "4A8F9D", "C29660", "739884", "B76565", "9983AF", "678AA9")
 NAVY, INK, MUTED, PAPER = "172F49", "25384B", "526579", "F0F4F8"
 
@@ -65,6 +67,7 @@ def add_dashboard(workbook, *, title, subtitle, metrics, charts, note=""):
         sheet.page_setup.fitToWidth = 1
         sheet.page_setup.fitToHeight = 0
         sheet.oddFooter.center.text = "AF Booking · &A · Page &P of &N"
+        sheet.oddFooter.center.font = EXCEL_FONT
     dashboard.sheet_properties.tabColor = PALETTE[0]
     dashboard.freeze_panes = "B7"
     dashboard.print_options.horizontalCentered = True
@@ -84,18 +87,18 @@ def add_dashboard(workbook, *, title, subtitle, metrics, charts, note=""):
         for row in (2, 3):
             cells[(row, col)] = (
                 title if (row, col) == (2, 2) else None,
-                Font(name="Aptos Display", size=21, bold=True, color="FFFFFF"),
+                Font(name=EXCEL_FONT, size=21, bold=True, color="FFFFFF"),
                 PALETTE[0],
                 None,
             )
-    cells[(5, 2)] = (subtitle, Font(name="Aptos", size=11, color=MUTED), None, None)
+    cells[(5, 2)] = (subtitle, Font(name=EXCEL_FONT, size=11, color=MUTED), None, None)
     cells[(16, 2)] = (
         note
         or (
             "Charts use the exported scope and filters. Large categories are grouped as Other; "
             "all detail rows remain available."
         ),
-        Font(name="Aptos", size=10, color=MUTED),
+        Font(name=EXCEL_FONT, size=10, color=MUTED),
         None,
         None,
     )
@@ -110,11 +113,11 @@ def add_dashboard(workbook, *, title, subtitle, metrics, charts, note=""):
         )
         for r in range(row, row + 3):
             for c in range(col, col + 4):
-                cells[(r, c)] = (None, Font(name="Aptos", color=INK), PAPER, None)
-        cells[(row, col)] = (metric.label, Font(name="Aptos", size=10, color=MUTED), PAPER, None)
+                cells[(r, c)] = (None, Font(name=EXCEL_FONT, color=INK), PAPER, None)
+        cells[(row, col)] = (metric.label, Font(name=EXCEL_FONT, size=10, color=MUTED), PAPER, None)
         cells[(row + 1, col)] = (
             metric.value,
-            Font(name="Aptos Display", size=24, bold=True, color=NAVY),
+            Font(name=EXCEL_FONT, size=24, bold=True, color=NAVY),
             PAPER,
             metric.number_format,
         )
@@ -136,7 +139,7 @@ def add_dashboard(workbook, *, title, subtitle, metrics, charts, note=""):
         dashboard.merged_cells.add("B20:Q22")
         cells[(20, 2)] = (
             "No activity matches the selected filters. There is no chart data to display.",
-            Font(name="Aptos", size=13, color=MUTED),
+            Font(name=EXCEL_FONT, size=13, color=MUTED),
             PAPER,
             None,
         )

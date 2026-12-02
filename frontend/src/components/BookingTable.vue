@@ -156,11 +156,7 @@ const columns = [
               :booking-key="row.booking_key"
               :count="row.my_pending_tasks"
               compact
-            /><WatchButton :booking-key="row.booking_key" :watching="row.my_watching" :folder-following="row.my_folder_following" /><span
-              v-if="row.is_stale"
-              class="row-stale-label"
-              >{{ t('bookingUi.stale') }}</span
-            >
+            /><WatchButton :booking-key="row.booking_key" :watching="row.my_watching" :folder-following="row.my_folder_following" />
           </td>
           <td :data-label="t(`bookingUi.${columns[1]}`)">{{ row.supplier.name }}</td>
           <td :data-label="t(`bookingUi.${columns[2]}`)">{{ row.station_code }}</td>

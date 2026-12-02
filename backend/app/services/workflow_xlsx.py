@@ -3,23 +3,46 @@
 import asyncio
 import io
 import os
+from copy import copy
 
 from fastapi.responses import Response
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
+from openpyxl.utils.indexed_list import IndexedList
 from openpyxl.worksheet.worksheet import Worksheet
+from openpyxl.writer.theme import theme_xml
+
+EXCEL_FONT = "Arial"
+
+
+def report_workbook(*, write_only=False):
+    workbook = Workbook(write_only=write_only)
+    # Unstyled cells use font index 0. Replace it without mutating openpyxl's shared default.
+    default_font = copy(workbook._fonts[0])
+    default_font.name = EXCEL_FONT
+    default_font.scheme = None
+    workbook._fonts = IndexedList([default_font])
+    workbook._named_styles[0].font = default_font
+
+    # Chart text inherits the workbook's major and minor theme fonts.
+    workbook.loaded_theme = (
+        theme_xml.replace('<a:latin typeface="Cambria"/>', f'<a:latin typeface="{EXCEL_FONT}"/>')
+        .replace('<a:latin typeface="Calibri"/>', f'<a:latin typeface="{EXCEL_FONT}"/>')
+        .encode("utf-8")
+    )
+    return workbook
 
 
 def professional_workbook():
     """Style streamed legacy exports without collecting their entire data in memory."""
-    workbook = Workbook(write_only=True)
+    workbook = report_workbook(write_only=True)
     workbook.properties.creator = "AF Booking"
     workbook.properties.title = "AF Booking Operations Report"
     create_sheet = workbook.create_sheet
-    header_font = Font(name="Aptos", size=11, bold=True, color="FFFFFF")
-    body_font = Font(name="Aptos", size=10, color="25384B")
+    header_font = Font(name=EXCEL_FONT, size=11, bold=True, color="FFFFFF")
+    body_font = Font(name=EXCEL_FONT, size=10, color="25384B")
     header_fill = PatternFill("solid", fgColor="172F49")
     stripe_fill = PatternFill("solid", fgColor="F0F4F8")
     alignment = Alignment(vertical="top", wrap_text=True)
@@ -35,6 +58,7 @@ def professional_workbook():
         sheet.page_setup.fitToWidth = 1
         sheet.page_setup.fitToHeight = 0
         sheet.oddFooter.center.text = "AF Booking · &A · Page &P of &N"
+        sheet.oddFooter.center.font = EXCEL_FONT
         original_append = sheet.append
         number = 0
         headers = []

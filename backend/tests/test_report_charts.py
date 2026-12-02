@@ -2,15 +2,15 @@ import io
 from zipfile import ZipFile
 
 import pytest
-from openpyxl import Workbook, load_workbook
+from openpyxl import load_workbook
 
 from app.services.report_charts import ChartSpec, Metric, add_dashboard
-from app.services.workflow_xlsx import WorkflowWorkbook
+from app.services.workflow_xlsx import WorkflowWorkbook, report_workbook
 
 
 @pytest.mark.parametrize("streaming", [False, True])
 def test_editable_charts_round_trip_with_numeric_safe_sources_and_correct_ranges(streaming):
-    workbook = Workbook(write_only=streaming)
+    workbook = report_workbook(write_only=streaming)
     if not streaming:
         workbook.remove(workbook.active)
     rows = [(f"Station {i}", i + 1, i + 2) for i in range(18)]
@@ -37,6 +37,7 @@ def test_editable_charts_round_trip_with_numeric_safe_sources_and_correct_ranges
         ]
         assert len(chart_files) == 3
         assert all(b"Chart data" in archive.read(name) for name in chart_files)
+        assert archive.read("xl/theme/theme1.xml").count(b'<a:latin typeface="Arial"/>') == 2
     result = load_workbook(io.BytesIO(output.getvalue()))
     try:
         dashboard, data = result["Visual dashboard"], result["Chart data"]
@@ -48,6 +49,8 @@ def test_editable_charts_round_trip_with_numeric_safe_sources_and_correct_ranges
         assert sum(data.cell(row, 3).value for row in range(2, 15)) == sum(row[2] for row in rows)
         assert data["A14"].value == "Other categories"
         values = [cell for row in data for cell in row if cell.value is not None]
+        assert all(cell.font.name == "Arial" for cell in values)
+        assert dashboard["B2"].font.name == dashboard["B9"].font.name == "Arial"
         unsafe = next(cell for cell in values if "UNTRUSTED" in str(cell.value))
         assert unsafe.data_type == "s" and unsafe.value.startswith("'")
         for chart in dashboard._charts:
@@ -61,7 +64,7 @@ def test_editable_charts_round_trip_with_numeric_safe_sources_and_correct_ranges
 
 
 def test_empty_report_has_truthful_empty_state_and_no_fake_chart_points():
-    workbook = Workbook(write_only=True)
+    workbook = report_workbook(write_only=True)
     add_dashboard(
         workbook,
         title="Empty report",

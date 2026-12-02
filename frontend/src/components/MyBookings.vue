@@ -16,7 +16,6 @@ import RequestStatus from './RequestStatus.vue'
 import PageControls from './PageControls.vue'
 import EmptyState from './EmptyState.vue'
 import TaskButton from './TaskButton.vue'
-import BaseIcon from './BaseIcon.vue'
 import { useListNavigation } from '../composables/useListNavigation'
 import { useCollaborationStore } from '../stores/collaboration'
 import { useTasksStore } from '../stores/tasks'
@@ -40,9 +39,7 @@ const visibleRows = computed(() => {
 })
 const rows = shallowRef<BookingItem[]>([]),
   page = ref(1),
-  staleOnly = ref(false),
-  mineTotal = ref(0),
-  staleTotal = ref(0),
+  total = ref(0),
   movement = ref('')
 const newKeys = ref(new Set<string>())
 const root = ref<HTMLElement | null>(null),
@@ -68,31 +65,19 @@ const nav = useListNavigation(
 )
 let disposed = false,
   needsRefresh = false
-const total = computed(() => (staleOnly.value ? staleTotal.value : mineTotal.value))
 const request = useRequest(
   (ctx, force: boolean = false) =>
-    staleOnly.value
-      ? store.list(ctx, '/bookings/stale', { scope: 'mine', page: page.value, size: 10 }, force)
-      : store.list(ctx, '/bookings/mine', { page: page.value, size: 10 }, force),
+    store.list(ctx, '/bookings/mine', { page: page.value, size: 10 }, force),
   { timeoutMs: timeouts.list, retry: true },
 )
-const countsRequest = useRequest(
-  async (ctx, force: boolean = false, includeMine: boolean = false) => {
-    const [stale, mine] = await Promise.all([
-      store.list(ctx, '/bookings/stale', { scope: 'mine', page: 1, size: 1 }, force),
-      includeMine ? store.list(ctx, '/bookings/mine', { page: 1, size: 1 }, force) : undefined,
-    ])
-    return { stale: stale.total, mine: mine?.total }
-  },
+const countRequest = useRequest(
+  (ctx) => store.list(ctx, '/bookings/mine', { page: 1, size: 1 }, true),
   { timeoutMs: timeouts.list, retry: true },
 )
-async function counts(force: boolean = false, includeMine: boolean = false) {
+async function refreshCount() {
   if (disposed) return
-  const result = await countsRequest.run(force, includeMine)
-  if (result && !disposed) {
-    staleTotal.value = result.stale
-    if (result.mine !== undefined) mineTotal.value = result.mine
-  }
+  const result = await countRequest.run()
+  if (result && !disposed) total.value = result.total
 }
 async function load(force: boolean = false) {
   if (disposed) return
@@ -100,8 +85,7 @@ async function load(force: boolean = false) {
   const result = await request.run(force)
   if (!result || disposed) return
   rows.value = result.items
-  if (staleOnly.value) staleTotal.value = result.total
-  else mineTotal.value = result.total
+  total.value = result.total
   newKeys.value = new Set()
   live.replay(stamp)
   if (page.value > 1 && !result.items.length && result.total <= (page.value - 1) * 10) {
@@ -113,16 +97,9 @@ async function changePage(value: number) {
   page.value = value
   await load()
 }
-async function toggleStale() {
-  request.cancel()
-  staleOnly.value = !staleOnly.value
-  page.value = 1
-  await load()
-}
 async function showNew() {
   page.value = 1
   await load(true)
-  await counts(true)
 }
 let countTimer: ReturnType<typeof setTimeout> | undefined
 const live = useBookingRows(
@@ -133,7 +110,7 @@ const live = useBookingRows(
     }
     clearTimeout(countTimer)
     countTimer = setTimeout(() => {
-      void counts(true, true)
+      void refreshCount()
     }, timeouts.searchDebounce)
     const index = rows.value.findIndex((row) => row.booking_key === event.booking_key)
     if (index >= 0 && rows.value[index]!.version >= event.version) return false
@@ -141,15 +118,9 @@ const live = useBookingRows(
       if (index >= 0) {
         rows.value = rows.value.filter((row) => row.booking_key !== event.booking_key)
         movement.value = t('bookingUi.moved', { user: event.last_agent_name })
-        if (staleOnly.value) staleTotal.value = Math.max(0, staleTotal.value - 1)
-        else mineTotal.value = Math.max(0, mineTotal.value - 1)
+        total.value = Math.max(0, total.value - 1)
       }
       return false
-    }
-    if (staleOnly.value) {
-      if (index >= 0)
-        rows.value[index] = patchBooking(rows.value[index]!, event, store.statuses)
-      return index >= 0 || page.value === 1
     }
     if (page.value !== 1) {
       const keys = new Set(newKeys.value)
@@ -163,18 +134,11 @@ const live = useBookingRows(
   (item) => {
     const existing = rows.value.find((row) => row.booking_key === item.booking_key)
     if (existing && existing.version > item.version) return
-    if (item.last_agent?.id !== auth.user?.id || (staleOnly.value && !item.is_stale)) {
+    if (item.last_agent?.id !== auth.user?.id) {
       rows.value = rows.value.filter((row) => row.booking_key !== item.booking_key)
       return
     }
-    if (page.value !== 1) {
-      const index = rows.value.findIndex((row) => row.booking_key === item.booking_key)
-      if (staleOnly.value && index >= 0 && rows.value[index]!.version <= item.version)
-        rows.value[index] = item
-      return
-    }
-    const old = rows.value.find((row) => row.booking_key === item.booking_key)
-    if (old && old.version > item.version) return
+    if (page.value !== 1) return
     rows.value = [item, ...rows.value.filter((row) => row.booking_key !== item.booking_key)]
       .sort(
         (a, b) =>
@@ -194,10 +158,8 @@ watch(
   () => {
     if (!request.pending.value && !disposed)
       store.rememberList(
-        staleOnly.value ? '/bookings/stale' : '/bookings/mine',
-        staleOnly.value
-          ? { scope: 'mine', page: page.value, size: 10 }
-          : { page: page.value, size: 10 },
+        '/bookings/mine',
+        { page: page.value, size: 10 },
         { items: rows.value, total: total.value, page: page.value, size: 10 },
       )
   },
@@ -209,11 +171,9 @@ useViewRefresh(() => {
     return
   }
   void load(true)
-  void counts(true, true)
 })
 onMounted(() => {
   void load()
-  void counts()
 })
 onScopeDispose(() => {
   disposed = true
@@ -225,18 +185,12 @@ watch(
     if (!value && needsRefresh) {
       needsRefresh = false
       void load(true)
-      void counts(true, true)
     }
   },
 )
-function selectBookings() {
-  emit('selectBookings')
-  if (staleOnly.value) void toggleStale()
-}
 function refreshList() {
   movement.value = ''
   void load(true)
-  void counts(true, true)
 }
 </script>
 <template>
@@ -247,21 +201,11 @@ function refreshList() {
           type="button"
           class="mine-tab"
           :aria-pressed="!showTasks"
-          @click="selectBookings"
+          @click="emit('selectBookings')"
         >
-          {{ t('bookingUi.myBookings') }}<span>{{ mineTotal }}</span></button
+          {{ t('bookingUi.myBookings') }}<span>{{ total }}</span></button
         ><slot name="tabs" />
       </div>
-      <button
-        type="button"
-        v-if="!showTasks"
-        class="stale-chip"
-        :class="{ active: staleOnly }"
-        :aria-pressed="staleOnly"
-        @click="toggleStale"
-      >
-        <BaseIcon name="clock" />{{ t('bookingUi.staleCount', { count: staleTotal }) }}
-      </button>
     </header>
     <div v-if="!showTasks" ref="root" class="mine-list-body">
       <p class="mine-description">{{ t('bookingUi.mineDescription') }}</p>
@@ -279,9 +223,9 @@ function refreshList() {
         :error="request.error.value"
         @retry="load(true)"
       /><RequestStatus
-        :state="countsRequest.state.value"
-        :error="countsRequest.error.value"
-        @retry="counts(true, true)"
+        :state="countRequest.state.value"
+        :error="countRequest.error.value"
+        @retry="refreshCount"
       /><RequestStatus
         :state="live.failedCount.value ? 'error' : live.request.state.value"
         :error="live.error.value || live.request.error.value"
@@ -333,20 +277,7 @@ function refreshList() {
               <div class="mine-row-footer">
                 <time :datetime="row.updated_at">{{
                   formatDateTime(row.updated_at, auth.timezone)
-                }}</time
-                ><span v-if="row.is_stale" class="stale-age"
-                  ><BaseIcon name="clock" />{{
-                    t('bookingUi.staleHours', {
-                      hours: Math.max(
-                        0,
-                        Math.floor(
-                          row.stale_hours ??
-                            (Date.now() - Date.parse(row.updated_at)) / 3600000,
-                        ),
-                      ),
-                    })
-                  }}</span
-                >
+                }}</time>
               </div></button
             ><TaskButton
               :booking-key="row.booking_key"
@@ -357,8 +288,8 @@ function refreshList() {
       ></TransitionGroup>
       <EmptyState
         v-else
-        :title="t(staleOnly ? 'bookingUi.noStale' : 'bookingUi.emptyMine')"
-        :description="t(staleOnly ? 'bookingUi.noStaleBody' : 'bookingUi.emptyMineBody')"
+        :title="t('bookingUi.emptyMine')"
+        :description="t('bookingUi.emptyMineBody')"
       />
       <PageControls :page="page" :total="total" :size="10" @change="changePage" />
     </div>

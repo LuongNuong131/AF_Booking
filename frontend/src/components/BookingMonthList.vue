@@ -63,7 +63,6 @@ const displayed = computed(() =>
         >
         <div class="month-row-footer">
           <span>{{ month.last_agent?.full_name || t('common.unknown') }}</span
-          ><span v-if="month.is_stale" class="row-stale-label">{{ t('bookingUi.stale') }}</span
           ><time :datetime="month.updated_at">{{
             formatDateTime(month.updated_at, auth.timezone)
           }}</time>

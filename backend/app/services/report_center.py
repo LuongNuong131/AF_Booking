@@ -7,7 +7,6 @@ from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi.responses import Response
-from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.worksheet.table import Table, TableStyleInfo
 from sqlalchemy import and_, case, func, select
@@ -22,6 +21,7 @@ from app.services.audit import record_audit
 from app.services.exports import safe_cell
 from app.services.report_charts import ChartSpec, Metric, add_dashboard
 from app.services.reports import day_bounds
+from app.services.workflow_xlsx import EXCEL_FONT, report_workbook
 from app.utils.booking_key import to_display
 
 
@@ -392,13 +392,13 @@ class ReportCenterService:
         )
 
     def workbook(self, report):
-        wb = Workbook()
+        wb = report_workbook()
         overview = wb.active
         overview.title = "Executive summary"
         navy, muted = "172F49", "526579"
         overview.merge_cells("A1:F2")
         overview["A1"] = "AF BOOKING | OPERATIONS REPORT"
-        overview["A1"].font = Font(name="Aptos Display", size=20, bold=True, color=navy)
+        overview["A1"].font = Font(name=EXCEL_FONT, size=20, bold=True, color=navy)
         overview.merge_cells("A3:F3")
         overview["A3"] = (
             f"{report.filters.date_from:%d %b %Y} — "
@@ -423,12 +423,14 @@ class ReportCenterService:
         ]:
             overview.append([label, excel_value(value)])
         for row in overview.iter_rows(min_row=5, max_row=13):
-            row[0].font = Font(name="Aptos", bold=True, color=muted)
-            row[1].font = Font(name="Aptos", size=12, color=navy)
+            row[0].font = Font(name=EXCEL_FONT, bold=True, color=muted)
+            row[1].font = Font(name=EXCEL_FONT, size=12, color=navy)
             overview.row_dimensions[row[0].row].height = 25
         overview["B11"].number_format = "0.0%"
         line = 16
-        overview.cell(line, 1, "Applied filters").font = Font(bold=True, color=navy, size=13)
+        overview.cell(line, 1, "Applied filters").font = Font(
+            name=EXCEL_FONT, bold=True, color=navy, size=13
+        )
         for name, value in report.filters.model_dump(mode="json").items():
             line += 1
             overview.cell(line, 1, name.replace("_", " ").title())
@@ -452,7 +454,7 @@ class ReportCenterService:
             overview.merge_cells(start_row=line, start_column=1, end_row=line, end_column=6)
             cell = overview.cell(line, 1, note)
             cell.alignment = Alignment(wrap_text=True, vertical="top")
-            cell.font = Font(name="Aptos", size=10, color=muted)
+            cell.font = Font(name=EXCEL_FONT, size=10, color=muted)
             overview.row_dimensions[line].height = 30
             line += 1
         details = wb.create_sheet("Booking detail")
@@ -592,14 +594,14 @@ class ReportCenterService:
             sheet.append([excel_value(v) for v in row])
         for cell in sheet[1]:
             cell.fill = PatternFill("solid", fgColor="172F49")
-            cell.font = Font(name="Aptos", color="FFFFFF", bold=True, size=11)
+            cell.font = Font(name=EXCEL_FONT, color="FFFFFF", bold=True, size=11)
             cell.alignment = Alignment(wrap_text=True, vertical="center")
         sheet.row_dimensions[1].height = 32
         for index, width in enumerate(widths, 1):
             sheet.column_dimensions[get_column_letter(index)].width = width
         for row in sheet.iter_rows(min_row=2):
             for cell in row:
-                cell.font = Font(name="Aptos", size=10, color="25384B")
+                cell.font = Font(name=EXCEL_FONT, size=10, color="25384B")
                 cell.alignment = Alignment(wrap_text=True, vertical="top")
                 cell.border = Border(bottom=Side(style="hair", color="DDE6EE"))
             sheet.row_dimensions[row[0].row].height = 36 if len(headers) > 8 else 23
