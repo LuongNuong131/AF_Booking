@@ -46,6 +46,7 @@ class Status(Base):
     id: Mapped[int] = mapped_column(mysql.BIGINT(unsigned=True), primary_key=True)
     code: Mapped[str] = mapped_column(ascii_varchar(40), nullable=False)
     label: Mapped[str] = mapped_column(mysql.VARCHAR(100), nullable=False)
+    color: Mapped[str] = mapped_column(mysql.CHAR(7), nullable=False, server_default="#64748B")
     position_label: Mapped[str] = mapped_column(mysql.VARCHAR(60), nullable=False)
     note_required: Mapped[bool] = mapped_column(mysql.BOOLEAN, server_default=text("0"))
     is_done: Mapped[bool] = mapped_column(mysql.BOOLEAN, server_default=text("0"))

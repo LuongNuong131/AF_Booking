@@ -7,9 +7,10 @@ import { statusLabel } from '../utils/statusLabel'
 import { statusColor } from '../utils/statusColor'
 const props = defineProps<{ status?: StatusSummary | null }>()
 const color = computed(() => statusColor(props.status?.code))
+const customColor = computed(() => props.status?.color)
 </script>
 <template>
-  <ElTag :type="color === 'danger' ? 'danger' : 'info'" :class="`booking-status-tag booking-status-tag--${color}`" effect="light" size="small">
+  <ElTag :type="color === 'danger' ? 'danger' : 'info'" :class="`booking-status-tag booking-status-tag--${color}`" :style="customColor ? { '--status-color': customColor } : undefined" effect="light" size="small">
     {{ statusLabel(status) }}
   </ElTag>
 </template>

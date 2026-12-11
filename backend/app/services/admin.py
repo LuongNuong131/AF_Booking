@@ -280,6 +280,7 @@ class AdminService:
                 User.full_name,
                 Status.code,
                 Status.label,
+                Status.color,
                 deleter.full_name.label("deleted_name"),
             )
             .join(Booking, Booking.id == BookingNote.booking_id)
@@ -301,7 +302,7 @@ class AdminService:
                 booking_key=r.booking_key,
                 display_key=to_display(r.booking_key),
                 agent={"id": r.BookingNote.agent_id, "full_name": r.full_name},
-                status={"code": r.code, "label": r.label},
+                status={"code": r.code, "label": r.label, "color": r.color},
                 position=r.BookingNote.position_label,
                 note=r.BookingNote.note,
                 created_at=r.BookingNote.created_at,

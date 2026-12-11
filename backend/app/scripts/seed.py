@@ -20,6 +20,7 @@ class StatusSeed:
     code: str
     label: str
     sort_order: int
+    color: str = "#64748B"
     is_done: bool = False
     suggest_task: bool = False
     invoice_required: bool = False
@@ -30,15 +31,15 @@ class StatusSeed:
 # Position labels remain provisional; Prompt 4 requires notes for Rejection/Parking.
 # Existing Admin-managed values are never changed on a subsequent seed run.
 STATUS_SEEDS = (
-    StatusSeed("DONE", "Done", 10, is_done=True, invoice_required=True),
+    StatusSeed("DONE", "Done", 10, color="#168761", is_done=True, invoice_required=True),
     StatusSeed(
-        "REJECTION", "Rejection", 20, suggest_task=True, note_required=True, default_task_days=3
+        "REJECTION", "Rejection", 20, color="#C13D58", suggest_task=True, note_required=True, default_task_days=3
     ),
     StatusSeed(
-        "PARKING", "Parking", 30, suggest_task=True, note_required=True, default_task_days=2
+        "PARKING", "Parking", 30, color="#A16207", suggest_task=True, note_required=True, default_task_days=2
     ),
-    StatusSeed("BUNDLE", "Bundle", 40),
-    StatusSeed("HRS_PREVIEW", "HRS Preview", 50),
+    StatusSeed("BUNDLE", "Bundle", 40, color="#315CF5"),
+    StatusSeed("HRS_PREVIEW", "HRS Preview", 50, color="#7C3AED"),
 )
 
 
@@ -78,6 +79,7 @@ async def seed_database(
                 Status(
                     code=entry.code,
                     label=entry.label,
+                    color=entry.color,
                     position_label=entry.label,
                     sort_order=entry.sort_order,
                     is_done=entry.is_done,

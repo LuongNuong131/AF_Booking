@@ -527,6 +527,7 @@
     "noNotes": "No notes to display.",
     "code": "Code",
     "label": "Label",
+    "color": "Status color",
     "createStatus": "Create status",
     "editStatus": "Edit status",
     "flags": "Rules",

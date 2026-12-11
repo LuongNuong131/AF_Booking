@@ -448,7 +448,7 @@ class BookingWrites:
                                     dto = Note(
                                         id=previous.id,
                                         agent={"id": live.id, "full_name": live.full_name},
-                                        status={"code": status.code, "label": status.label},
+                                        status={"code": status.code, "label": status.label, "color": status.color},
                                         position=previous.position_label,
                                         note=previous.note,
                                         created_at=previous.created_at,

@@ -100,6 +100,7 @@ class NoteSearch(ABC):
                         User.full_name,
                         Status.code,
                         Status.label,
+                        Status.color,
                     )
                     .select_from(BookingNote)
                     .join(Booking, Booking.id == BookingNote.booking_id)
@@ -118,7 +119,7 @@ class NoteSearch(ABC):
                     note_id=r.id,
                     note=r.note,
                     agent={"id": r.agent_id, "full_name": r.full_name},
-                    status={"code": r.code, "label": r.label},
+                    status={"code": r.code, "label": r.label, "color": r.color},
                     position=r.position_label,
                     created_at=r.created_at,
                     match_count=counts[r.id],

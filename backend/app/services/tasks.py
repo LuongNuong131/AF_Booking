@@ -78,6 +78,7 @@ def task_query():
             User.full_name,
             Status.code,
             Status.label,
+            Status.color,
         )
         .join(Booking, Booking.id == BookingTask.booking_id)
         .outerjoin(User, User.id == Booking.last_agent_id)
@@ -101,7 +102,9 @@ def task_dto(row, now):
         completed_at=task.completed_at,
         booking_changed_since=row.booking_updated > task.created_at,
         booking={
-            "last_status": {"code": row.code, "label": row.label} if row.code else None,
+            "last_status": {"code": row.code, "label": row.label, "color": row.color}
+            if row.code
+            else None,
             "last_agent": {"id": row.agent_id, "full_name": row.full_name}
             if row.agent_id
             else None,

@@ -2,7 +2,7 @@ import type { BookingItem, BookingUpdatedData } from '../types/api.generated'
 export function patchBooking(
   row: BookingItem,
   event: BookingUpdatedData,
-  statuses: { code: string; label: string }[],
+    statuses: { code: string; label: string; color?: string }[],
 ): BookingItem {
   if (event.version <= row.version) return row
   return {
@@ -18,6 +18,7 @@ export function patchBooking(
       ? {
           code: event.status_code,
           label: statuses.find((s) => s.code === event.status_code)?.label ?? event.status_code,
+          color: statuses.find((s) => s.code === event.status_code)?.color,
         }
       : null,
     last_position: event.position,

@@ -527,6 +527,7 @@
     "noNotes": "Không có ghi chú để hiển thị.",
     "code": "Mã",
     "label": "Nhãn",
+    "color": "Màu status",
     "createStatus": "Tạo trạng thái",
     "editStatus": "Sửa trạng thái",
     "flags": "Quy tắc",

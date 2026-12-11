@@ -71,6 +71,10 @@
 .booking-status-tag--cyan { --status-color: #0e7490; }
 .booking-status-tag--violet { --status-color: #9333ea; }
 
+.status-color-input { display: flex; align-items: center; gap: 8px; }
+.status-color-input input[type='color'] { width: 42px; height: 36px; padding: 3px; cursor: pointer; }
+.status-color-preview { display: inline-block; width: 14px; height: 14px; margin-right: 7px; border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); border-radius: 50%; vertical-align: -2px; }
+
 :root[data-theme='dark'] .booking-status-tag--success { --status-color: #69d5ae; }
 :root[data-theme='dark'] .booking-status-tag--danger { --status-color: #ff9db0; }
 :root[data-theme='dark'] .booking-status-tag--warning { --status-color: #f4c76b; }

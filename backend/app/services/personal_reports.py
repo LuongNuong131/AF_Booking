@@ -56,6 +56,7 @@ class PersonalReports:
                 BookingNote.created_at,
                 Status.code,
                 Status.label,
+                Status.color,
                 Status.is_done,
             )
             .select_from(latest)
@@ -102,7 +103,7 @@ class PersonalReports:
                     supplier_name=r.supplier_name,
                     station_code=r.station_code,
                     note_count=r.note_count,
-                    last_status={"code": r.code, "label": r.label},
+                    last_status={"code": r.code, "label": r.label, "color": r.color},
                     last_note=r.note,
                     updated_at=r.created_at,
                     is_done=r.is_done,

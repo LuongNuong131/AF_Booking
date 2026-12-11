@@ -27,6 +27,7 @@ const form = reactive<AdminStatus>({
   id: 0,
   code: '',
   label: '',
+  color: '#64748B',
   position_label: '',
   note_required: false,
   is_done: false,
@@ -61,6 +62,7 @@ function open(status?: AdminStatus) {
       id: 0,
       code: '',
       label: '',
+      color: '#64748B',
       position_label: '',
       note_required: false,
       is_done: false,
@@ -108,6 +110,7 @@ useViewRefresh(() => list.run())
           <tr>
             <th>{{ t('adminUi.code') }}</th>
             <th>{{ t('adminUi.label') }}</th>
+            <th>{{ t('adminUi.color') }}</th>
             <th>{{ t('bookingUi.position') }}</th>
             <th>{{ t('adminUi.active') }}</th>
             <th>{{ t('adminUi.flags') }}</th>
@@ -118,6 +121,7 @@ useViewRefresh(() => list.run())
           <tr v-for="status in list.data.value ?? []" :key="status.id">
             <td>{{ status.code }}</td>
             <td>{{ status.label }}</td>
+            <td><span class="status-color-preview" :style="{ backgroundColor: status.color }" :title="status.color" />{{ status.color }}</td>
             <td>{{ status.position_label }}</td>
             <td>
               {{ t(status.is_active ? 'adminUi.enabled' : 'adminUi.disabled') }}
@@ -154,6 +158,8 @@ useViewRefresh(() => list.run())
             required /></label
         ><label
           >{{ t('adminUi.label') }}<input v-model="form.label" maxlength="100" required /></label
+        ><label
+          >{{ t('adminUi.color') }}<span class="status-color-input"><input v-model="form.color" type="color" /><input v-model="form.color" pattern="^#[0-9A-Fa-f]{6}$" maxlength="7" required /></span></label
         ><label
           >{{ t('bookingUi.position')
           }}<input v-model="form.position_label" maxlength="60" required /></label

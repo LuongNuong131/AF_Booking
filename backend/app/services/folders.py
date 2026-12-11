@@ -78,6 +78,7 @@ def folder_card_query(ids: list[int], stale_hours_default=24):
             latest.period,
             Status.code.label("status_code"),
             Status.label.label("status_label"),
+            Status.color.label("status_color"),
             User.id.label("agent_id"),
             User.full_name.label("agent_name"),
         )
@@ -107,7 +108,7 @@ async def folder_cards(session, ids: list[int], stale_hours_default=24) -> list[
                 "booking_key": r.booking_key,
                 "display_key": to_display(r.booking_key),
                 "period_label": safe_period_label(r.period),
-                "status": {"code": r.status_code, "label": r.status_label}
+                "status": {"code": r.status_code, "label": r.status_label, "color": r.status_color}
                 if r.status_code
                 else None,
                 "agent": {"id": r.agent_id, "full_name": r.agent_name} if r.agent_id else None,
@@ -140,6 +141,7 @@ async def month_rows(session, group_id: int, settings) -> list[MonthRow]:
                 Booking.invoice_count,
                 Status.code.label("status_code"),
                 Status.label.label("status_label"),
+                Status.color.label("status_color"),
                 Status.stale_after_hours,
                 User.id.label("agent_id"),
                 User.full_name.label("agent_name"),
@@ -157,7 +159,9 @@ async def month_rows(session, group_id: int, settings) -> list[MonthRow]:
             display_key=to_display(r.booking_key),
             period=r.period,
             period_label=safe_period_label(r.period),
-            last_status={"code": r.status_code, "label": r.status_label} if r.status_code else None,
+            last_status={"code": r.status_code, "label": r.status_label, "color": r.status_color}
+            if r.status_code
+            else None,
             last_position=r.last_position,
             last_agent={"id": r.agent_id, "full_name": r.agent_name} if r.agent_id else None,
             is_done=r.is_done,

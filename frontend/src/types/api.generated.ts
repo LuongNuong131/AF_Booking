@@ -3,7 +3,7 @@
 
 export type AdminNote = { "booking_key": string; "display_key": string; "id": number; "agent": AgentSummary; "status": StatusSummary; "position": string; "note": string | null; "created_at": string; "deleted_at": string | null; "deleted_by": AgentSummary | null; "delete_reason": string | null }
 
-export type AdminStatus = { "id": number; "code": string; "label": string; "position_label": string; "note_required": boolean; "is_done": boolean; "sort_order": number; "is_active": boolean; "stale_after_hours": number | null; "suggest_task": boolean; "default_task_days": number | null; "invoice_required": boolean }
+export type AdminStatus = { "id": number; "code": string; "label": string; "color": string; "position_label": string; "note_required": boolean; "is_done": boolean; "sort_order": number; "is_active": boolean; "stale_after_hours": number | null; "suggest_task": boolean; "default_task_days": number | null; "invoice_required": boolean }
 
 export type AdminUser = { "id": number; "username": string; "full_name": string; "role": "admin" | "qc" | "agent"; "is_active": boolean; "must_change_password": boolean; "created_at": string; "last_login_at": string | null; "has_session": boolean }
 
@@ -295,15 +295,15 @@ export type StationPatch = { "name": string | null }
 
 export type StationSection = { "type": SupplierType; "items": Array<FolderCard> }
 
-export type Status = { "id": number; "code": string; "label": string; "position_label": string; "note_required": boolean; "is_done": boolean; "sort_order": number; "suggest_task": boolean; "default_task_days": number | null; "invoice_required": boolean }
+export type Status = { "id": number; "code": string; "label": string; "color": string; "position_label": string; "note_required": boolean; "is_done": boolean; "sort_order": number; "suggest_task": boolean; "default_task_days": number | null; "invoice_required": boolean }
 
 export type StatusCount = { "status": StatusSummary | null; "count": number }
 
-export type StatusCreate = { "code": string; "label": string; "position_label": string; "note_required"?: boolean; "is_done"?: boolean; "sort_order"?: number; "is_active"?: boolean; "stale_after_hours"?: number | null; "suggest_task"?: boolean; "default_task_days"?: number | null; "invoice_required"?: boolean }
+export type StatusCreate = { "code": string; "label": string; "color"?: string; "position_label": string; "note_required"?: boolean; "is_done"?: boolean; "sort_order"?: number; "is_active"?: boolean; "stale_after_hours"?: number | null; "suggest_task"?: boolean; "default_task_days"?: number | null; "invoice_required"?: boolean }
 
-export type StatusSummary = { "code": string; "label": string }
+export type StatusSummary = { "code": string; "label": string; "color"?: string }
 
-export type StatusUpdate = { "id": number; "code"?: string | null; "label"?: string | null; "position_label"?: string | null; "note_required"?: boolean | null; "is_done"?: boolean | null; "sort_order"?: number | null; "is_active"?: boolean | null; "stale_after_hours"?: number | null; "suggest_task"?: boolean | null; "default_task_days"?: number | null; "invoice_required"?: boolean | null }
+export type StatusUpdate = { "id": number; "code"?: string | null; "label"?: string | null; "color"?: string | null; "position_label"?: string | null; "note_required"?: boolean | null; "is_done"?: boolean | null; "sort_order"?: number | null; "is_active"?: boolean | null; "stale_after_hours"?: number | null; "suggest_task"?: boolean | null; "default_task_days"?: number | null; "invoice_required"?: boolean | null }
 
 export type Suggestion = { "booking_key": string; "display_key": string; "last_status": StatusSummary | null; "last_agent": AgentSummary | null; "updated_at": string; "distance": number }
 

@@ -137,6 +137,7 @@ class AgentSummary(ContractModel):
 class StatusSummary(ContractModel):
     code: str
     label: str
+    color: str = "#64748B"
 
 
 class SupplierSummary(ContractModel):
@@ -210,6 +211,7 @@ class Status(ContractModel):
     id: int
     code: str
     label: str
+    color: str
     position_label: str
     note_required: bool
     is_done: bool

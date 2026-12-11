@@ -101,6 +101,7 @@ class AdminStatus(ContractModel):
     id: int
     code: str
     label: str
+    color: str
     position_label: str
     note_required: bool
     is_done: bool
@@ -115,6 +116,7 @@ class AdminStatus(ContractModel):
 class StatusCreate(ContractModel):
     code: str = Field(pattern=r"^[A-Z][A-Z0-9_]{0,39}$")
     label: str = Field(min_length=1, max_length=100)
+    color: str = Field(default="#64748B", pattern=r"^#[0-9A-Fa-f]{6}$")
     position_label: str = Field(min_length=1, max_length=60)
     note_required: bool = False
     is_done: bool = False
@@ -138,6 +140,7 @@ class StatusUpdate(ContractModel):
     id: int = Field(gt=0)
     code: str | None = Field(default=None, pattern=r"^[A-Z][A-Z0-9_]{0,39}$")
     label: str | None = Field(default=None, min_length=1, max_length=100)
+    color: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
     position_label: str | None = Field(default=None, min_length=1, max_length=60)
     note_required: bool | None = None
     is_done: bool | None = None

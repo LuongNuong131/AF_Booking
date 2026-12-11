@@ -64,6 +64,7 @@ SNAPSHOT_COLUMNS = [
     func.coalesce(Booking.classification, BookingGroup.supplier_type).label("supplier_type"),
     Status.code.label("status_code"),
     Status.label.label("status_label"),
+    Status.color.label("status_color"),
     Status.stale_after_hours,
     User.id.label("agent_id"),
     User.full_name.label("agent_name"),
@@ -101,7 +102,7 @@ def snapshot_from_row(row, settings, previews=None) -> BookingItem:
         supplier_name=row.supplier_name,
         supplier_type=row.supplier_type,
         version=row.version,
-        last_status={"code": row.status_code, "label": row.status_label}
+        last_status={"code": row.status_code, "label": row.status_label, "color": row.status_color}
         if row.status_code
         else None,
         last_position=row.last_position,
@@ -163,6 +164,7 @@ async def note_history(
             User.full_name,
             Status.code,
             Status.label,
+            Status.color,
         )
         .join(User, User.id == BookingNote.agent_id)
         .join(Status, Status.id == BookingNote.status_id)
@@ -212,7 +214,7 @@ async def note_history(
         Note(
             id=row.id,
             agent={"id": row.agent_id, "full_name": row.full_name},
-            status={"code": row.code, "label": row.label},
+            status={"code": row.code, "label": row.label, "color": row.color},
             position=row.position_label,
             note=row.note,
             created_at=row.created_at,
