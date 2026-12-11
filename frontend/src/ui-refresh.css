@@ -55,6 +55,31 @@
   --el-border-color: #3a4c66;
 }
 
+/* Booking status palette: each status remains visually distinct across every list and report. */
+.booking-status-tag.el-tag {
+  border-color: color-mix(in srgb, var(--status-color) 28%, transparent);
+  background: color-mix(in srgb, var(--status-color) 12%, var(--surface));
+  color: var(--status-color);
+  font-weight: 700;
+}
+.booking-status-tag--success { --status-color: #168761; }
+.booking-status-tag--danger { --status-color: #c13d58; }
+.booking-status-tag--warning { --status-color: #a16207; }
+.booking-status-tag--primary { --status-color: #315cf5; }
+.booking-status-tag--purple { --status-color: #7c3aed; }
+.booking-status-tag--teal { --status-color: #0f766e; }
+.booking-status-tag--cyan { --status-color: #0e7490; }
+.booking-status-tag--violet { --status-color: #9333ea; }
+
+:root[data-theme='dark'] .booking-status-tag--success { --status-color: #69d5ae; }
+:root[data-theme='dark'] .booking-status-tag--danger { --status-color: #ff9db0; }
+:root[data-theme='dark'] .booking-status-tag--warning { --status-color: #f4c76b; }
+:root[data-theme='dark'] .booking-status-tag--primary { --status-color: #91aaff; }
+:root[data-theme='dark'] .booking-status-tag--purple { --status-color: #c4a2ff; }
+:root[data-theme='dark'] .booking-status-tag--teal { --status-color: #65d9cd; }
+:root[data-theme='dark'] .booking-status-tag--cyan { --status-color: #70d9f3; }
+:root[data-theme='dark'] .booking-status-tag--violet { --status-color: #d6a8ff; }
+
 body {
   background:
     radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--primary) 7%, transparent), transparent 26rem),

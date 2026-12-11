@@ -4,16 +4,12 @@ import { ElTag } from 'element-plus'
 import 'element-plus/es/components/tag/style/css'
 import type { StatusSummary } from '../types/api.generated'
 import { statusLabel } from '../utils/statusLabel'
+import { statusColor } from '../utils/statusColor'
 const props = defineProps<{ status?: StatusSummary | null }>()
-const colors: Record<string, 'success' | 'danger' | 'warning' | 'primary' | 'info'> = {
-  DONE: 'success',
-  REJECTION: 'danger',
-  PARKING: 'warning',
-  BUNDLE: 'primary',
-  HRS_PREVIEW: 'info',
-}
-const type = computed(() => colors[props.status?.code || ''] || 'info')
+const color = computed(() => statusColor(props.status?.code))
 </script>
 <template>
-  <ElTag :type="type" effect="light" size="small">{{ statusLabel(status) }}</ElTag>
+  <ElTag :type="color === 'danger' ? 'danger' : 'info'" :class="`booking-status-tag booking-status-tag--${color}`" effect="light" size="small">
+    {{ statusLabel(status) }}
+  </ElTag>
 </template>
